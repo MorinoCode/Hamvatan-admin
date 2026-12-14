@@ -41,11 +41,32 @@ export default function App() {
             }
           >
             <Route index element={<DashboardPage />} />
-            <Route path={ROUTE_PATTERNS.adRequests} element={<AdRequestsPage />} />
+            <Route
+              path={ROUTE_PATTERNS.adRequests}
+              element={
+                <RequireAdmin path={ROUTE_PATTERNS.adRequests}>
+                  <AdRequestsPage />
+                </RequireAdmin>
+              }
+            />
             {/* صف آگهی‌های کاربر؛ برای ناظر هم باز است (config/access). */}
-            <Route path={ROUTE_PATTERNS.listings} element={<ListingsPage />} />
+            <Route
+              path={ROUTE_PATTERNS.listings}
+              element={
+                <RequireAdmin path={ROUTE_PATTERNS.listings}>
+                  <ListingsPage />
+                </RequireAdmin>
+              }
+            />
             {/* صف گزارش تخلف هم برای ناظر باز است. */}
-            <Route path={ROUTE_PATTERNS.contentReports} element={<ContentReportsPage />} />
+            <Route
+              path={ROUTE_PATTERNS.contentReports}
+              element={
+                <RequireAdmin path={ROUTE_PATTERNS.contentReports}>
+                  <ContentReportsPage />
+                </RequireAdmin>
+              }
+            />
             <Route
               path={ROUTE_PATTERNS.news}
               element={

@@ -37,8 +37,8 @@ export default function RequireAdmin({ children, path }: RequireAdminProps) {
           <h2 className="empty-state__title">این صفحه برای این حساب باز نیست</h2>
           <p className="empty-state__description">
             {isStaffRole(user.role)
-              ? 'این بخش فقط برای مدیر کامل (admin) است. نقش «ناظر» به صف بازبینی درخواست‌ها دسترسی دارد.'
-              : 'برای ورود به پنل، حسابی با نقش admin یا moderator لازم است. با حساب دیگری وارد شوید.'}
+              ? 'این بخش فقط برای مدیر کامل (admin) است. نقش «ناظر» به صف بازبینی درخواست‌ها و «مالی» به داشبورد و گزارش تبلیغات دسترسی دارد.'
+              : 'برای ورود به پنل، حسابی با نقش admin، moderator یا finance لازم است. با حساب دیگری وارد شوید.'}
           </p>
           <div className="empty-state__action">
             <button type="button" className="btn btn--primary" onClick={() => logout.mutate()}>

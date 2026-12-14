@@ -224,7 +224,7 @@ describe('RequireAdmin', () => {
 
   it('نقش غیرکارمند پیام حساب مناسب می‌بیند', () => {
     renderGuard('/', { ...admin, role: 'member' })
-    expect(screen.getByText(/حسابی با نقش admin یا moderator/)).toBeInTheDocument()
+    expect(screen.getByText(/حسابی با نقش admin، moderator یا finance/)).toBeInTheDocument()
   })
 
   it('مسیر مالک مالی غیرمجاز، پیام نقش کارمند می‌دهد', () => {
