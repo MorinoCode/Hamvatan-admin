@@ -66,8 +66,15 @@ export function useLogin() {
 export function useVerifyTwoFactor() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: { challengeToken: string; code: string }): Promise<AuthResponse> =>
-      verifyTwoFactor(payload),
+    // همان گارد useLogin: کاربر عادی با 2FA هم نباید نیمه‌لاگین در پنل بماند.
+    mutationFn: async (payload: { challengeToken: string; code: string }): Promise<AuthResponse> => {
+      const data = await verifyTwoFactor(payload)
+      if (!isStaffRole(data.user.role)) {
+        await logout().catch(() => null)
+        throw new ApiError('این حساب دسترسی مدیریت ندارد', { status: 403, code: 'forbidden' })
+      }
+      return data
+    },
     onSuccess: (data) => queryClient.setQueryData(authKeys.me, { user: data.user }),
   })
 }

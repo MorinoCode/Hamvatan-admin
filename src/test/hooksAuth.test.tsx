@@ -153,6 +153,20 @@ describe('other auth mutations', () => {
     expect(queryClient.getQueryData(authKeys.me)).toEqual({ user: staff })
   })
 
+  it('تأیید 2FA حساب غیرکارمند را با 403 رد و نشست را باطل می‌کند', async () => {
+    auth.verifyTwoFactor.mockResolvedValue({ user: { ...staff, role: 'member' } })
+    auth.logout.mockResolvedValue({ ok: true })
+    const { result } = renderHook(() => useVerifyTwoFactor(), { wrapper })
+    await act(async () => {
+      await expect(result.current.mutateAsync({ challengeToken: 't', code: '1' })).rejects.toMatchObject({
+        status: 403,
+        code: 'forbidden',
+      })
+    })
+    expect(auth.logout).toHaveBeenCalled()
+    expect(queryClient.getQueryData(authKeys.me)).toBeUndefined()
+  })
+
   it('خروج کاربر null را می‌نویسد و کش غیرنشست را پاک می‌کند', async () => {
     auth.logout.mockResolvedValue({ ok: true })
     queryClient.setQueryData(['admin', 'stats'], { a: 1 })

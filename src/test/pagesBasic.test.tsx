@@ -249,6 +249,12 @@ describe('LoginPage', () => {
     expect(screen.getByText('داشبورد')).toBeInTheDocument()
   })
 
+  it('مقصد `/\\host` (که مرورگر `//host` می‌خواند) هم رد می‌شود', () => {
+    mocks.useAuth.mockReturnValue({ user: { role: 'admin' }, isLoading: false, isError: false })
+    renderLogin('/login', { from: '/\\evil.example' })
+    expect(screen.getByText('داشبورد')).toBeInTheDocument()
+  })
+
   it('در حال بررسی نشست، فرم را با اسپینر و خطا نشان می‌دهد', () => {
     mocks.useAuth.mockReturnValue({ user: null, isLoading: true, isError: false })
     mocks.useLogin.mockReturnValue({ mutate: loginMutate, isPending: true, error: new Error('ورود ناموفق') })

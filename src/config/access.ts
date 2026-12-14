@@ -16,6 +16,9 @@ export function isStaffRole(
 /** نقش مالی فقط داشبورد و گزارش را می‌بیند؛ نه صف بازبینی و نه تنظیمات. */
 const FINANCE_ROUTES = ['/', '/reports']
 
+/** ناظر فقط داشبورد و صف‌های بازبینی را می‌بیند. */
+const MODERATOR_ROUTES = ['/', '/ad-requests', '/listings', '/content-reports']
+
 /** مسیرهایی که فقط admin می‌تواند باز کند؛ بقیه پنل برای هر دو نقش کارکنان است. */
 export const ADMIN_ONLY_ROUTES = [
   '/ads',
@@ -45,7 +48,8 @@ export function canOpenRoute(role: string | null | undefined, pathname: string):
 
   const path = normalizePath(pathname)
   if (role === 'finance') return FINANCE_ROUTES.includes(path)
-  return !ADMIN_ONLY_ROUTES.some((route) => path === route || path.startsWith(`${route}/`))
+  // allowlist: مسیر جدید پیش‌فرض بسته است (fail-closed).
+  return MODERATOR_ROUTES.some((route) => path === route || (route !== '/' && path.startsWith(`${route}/`)))
 }
 
 /** منوی کنار برای هر نقش؛ ورودی تغییر نمی‌کند. */

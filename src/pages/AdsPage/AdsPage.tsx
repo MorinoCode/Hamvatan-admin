@@ -8,6 +8,7 @@ import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import Pagination from '@/components/Pagination/Pagination'
+import { safeHttpUrl } from '@/utils/safeUrl'
 import SelectField from '@/components/SelectField/SelectField'
 import {
   AD_STATE_LABELS,
@@ -44,8 +45,8 @@ function AdPreviewCard({ ad }: { ad: AdminAd }) {
       {ad.title && <strong>{ad.title}</strong>}
       {ad.description && <p>{ad.description}</p>}
       <span className="chip">{ad.sponsor || ad.advertiser.name}</span>
-      {ad.targetUrl ? (
-        <a href={ad.targetUrl} target="_blank" rel="noreferrer" dir="ltr">
+      {safeHttpUrl(ad.targetUrl) ? (
+        <a href={safeHttpUrl(ad.targetUrl) ?? undefined} target="_blank" rel="noopener noreferrer" dir="ltr">
           {ad.ctaLabel || ad.targetUrl}
         </a>
       ) : (

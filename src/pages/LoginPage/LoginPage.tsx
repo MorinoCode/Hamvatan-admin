@@ -15,7 +15,8 @@ interface LocationState {
 
 /** فقط مسیر داخلی پذیرفته می‌شود؛ `//evil.example` یک مقصد خارجی است. */
 function readRedirectTarget(value: unknown): string | null {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null
+  // `/\host` را مرورگر `//host` می‌خواند.
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null
   return value
 }
 

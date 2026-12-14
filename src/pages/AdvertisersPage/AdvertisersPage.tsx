@@ -11,6 +11,7 @@ import Pagination from '@/components/Pagination/Pagination'
 import SelectField from '@/components/SelectField/SelectField'
 import { CAMPAIGN_STATUS_LABELS, CAMPAIGN_STATUS_TONE } from '@/constants/ads'
 import { useAdvertisers } from '@/hooks/useAdvertisers'
+import { safeHttpUrl } from '@/utils/safeUrl'
 import { useCampaigns, useDuplicateCampaign, useExtendCampaign } from '@/hooks/useCampaigns'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useListUrlState } from '@/hooks/useListUrlState'
@@ -124,12 +125,12 @@ export default function AdvertisersPage() {
                     <td>
                       <div className="table__cell-main">
                         <span className="mono table__meta">{advertiser.contactEmail || '—'}</span>
-                        {advertiser.websiteUrl && (
+                        {safeHttpUrl(advertiser.websiteUrl) && (
                           <a
                             className="advertisers__link mono"
-                            href={advertiser.websiteUrl}
+                            href={safeHttpUrl(advertiser.websiteUrl) ?? undefined}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                           >
                             {advertiser.websiteUrl}
                           </a>

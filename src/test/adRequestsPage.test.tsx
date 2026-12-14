@@ -437,6 +437,20 @@ describe('AdRequestsPage', () => {
     expect(screen.getByRole('button', { name: 'حذف تصویر' })).toBeDisabled()
   })
 
+  it('انتخاب گروهی را روی حداکثر ۵۰ ردیف محدود می‌کند', () => {
+    const many = Array.from({ length: 51 }, (_, index) => ({ ...(baseRequest as Record<string, unknown>), id: `p${index}` }))
+    mocks.requests.mockReturnValue({
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      data: { items: many, hasMore: false, nextCursor: null, summary: { pending: 51, duplicates: 0, overdue: 0 } },
+    })
+    renderPage()
+    fireEvent.click(screen.getByLabelText('انتخاب همه موارد باز'))
+    expect(screen.getByText(/۵۰ مورد انتخاب شده/)).toBeInTheDocument()
+    expect(screen.getByText(/حداکثر ۵۰ ردیف/)).toBeInTheDocument()
+  })
+
   it('اقدام گروهی تأیید، رد و اطلاعات را می‌فرستد', () => {
     const onSuccess = { onSuccess: expect.any(Function) }
     renderPage()

@@ -49,6 +49,9 @@ import type {
 } from '@/types'
 import { formatDateTime, formatNumber } from '@/utils/format'
 
+// سقف عملیات گروهی (هم‌راستا با قرارداد API: حداکثر ۵۰ ردیف).
+const BULK_MAX_ROWS = 50
+
 const REJECTION_REASONS = [
   { value: 'incomplete', label: 'اطلاعات ناقص' },
   { value: 'incompatible', label: 'ناسازگار با جایگاه' },
@@ -333,7 +336,7 @@ export default function AdRequestsPage() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
       const target = event.target as HTMLElement | null
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
       if (event.key !== 'j' && event.key !== 'k' && !(event.key in ACTIONS)) return
 
       const rows = [...document.querySelectorAll<HTMLElement>('.ad-requests-table tbody tr')]
@@ -364,7 +367,10 @@ export default function AdRequestsPage() {
   }, [approving, rejecting, needsInfo, editing, meta, preview, bulkOpen])
 
   const toggleSelected = (id: string) => {
-    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+    setSelected((current) => {
+      if (current.includes(id)) return current.filter((item) => item !== id)
+      return current.length >= BULK_MAX_ROWS ? current : [...current, id]
+    })
   }
 
   const submitApprove = () => {
@@ -559,7 +565,10 @@ export default function AdRequestsPage() {
 
         {selected.length > 0 && (
           <div className="ad-requests-bulk">
-            <span>{formatNumber(selected.length)} مورد انتخاب شده</span>
+            <span>
+              {formatNumber(selected.length)} مورد انتخاب شده
+              {selected.length >= BULK_MAX_ROWS && ` (حداکثر ${formatNumber(BULK_MAX_ROWS)} ردیف)`}
+            </span>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setSelected([])}>
               پاک کردن
             </button>
@@ -614,7 +623,7 @@ export default function AdRequestsPage() {
                       aria-label="انتخاب همه موارد باز"
                       checked={allOpenSelected}
                       onChange={(event) =>
-                        setSelected(event.target.checked ? openable.map((item) => item.id) : [])
+                        setSelected(event.target.checked ? openable.slice(0, BULK_MAX_ROWS).map((item) => item.id) : [])
                       }
                     />
                   </th>
