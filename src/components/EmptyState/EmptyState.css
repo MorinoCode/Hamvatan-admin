@@ -1,0 +1,9 @@
+.empty-state--boxed {
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.empty-state__action {
+  margin-top: var(--space-2);
+}

@@ -1,0 +1,373 @@
+.ad-requests-filter {
+  flex: 0 1 170px;
+}
+
+/* چک‌باکس فیلتر فشرده می‌ماند و با عرض ۱۷۰px وسط ردیف دوم نمی‌افتد. */
+.checkbox.ad-requests-filter {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ad-requests-count {
+  padding-bottom: 8px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.ad-requests-alert {
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.ad-requests-ad {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 200px;
+}
+
+.ad-requests-thumb {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 48px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.ad-requests-thumb--empty {
+  color: var(--text-400);
+  font-size: 0.64rem;
+  text-align: center;
+}
+
+.ad-requests-date {
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.ad-requests-note {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ad-requests-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.ad-requests-pagination__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ad-requests-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.ad-requests-summary__image {
+  max-width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.ad-requests-summary__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.ad-requests-summary__grid dt {
+  font-size: 0.72rem;
+  color: var(--text-500);
+}
+
+.ad-requests-summary__grid dd {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.ad-requests-summary__wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .ad-requests-summary__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/*
+ * ستون عملیات در همین جدول همیشه در دید می‌ماند.
+ *
+ * قاعدهٔ کلی پنل این ستون را فقط زیر ۱۲۸۰px sticky می‌کند، ولی این جدول
+ * (۷ ستون) حتی روی ۱۲۸۰px هم حدود ۲۵۰px از عرض پنل پهن‌تر است و ستون
+ * «تأیید/رد» بیرون از دید می‌افتد؛ تا کاربر افقی اسکرول نکند هیچ دکمه‌ای ندارد.
+ * در حالت کارت (زیر ۹۰۰px) قاعدهٔ بعدی این را به static برمی‌گرداند.
+ */
+.table-wrap .ad-requests-table td:has(> .table__actions) {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 0 0 12px -6px rgba(14, 30, 47, 0.35);
+}
+
+/*
+ * ستون عملیات به‌قدر محتوای خودش عرض می‌گیرد، نه به‌قدر باقی‌ماندهٔ جدول.
+ *
+ * ستون هفتم سرستون عنوان ندارد و با min-content ستون‌های دیگر به حدود
+ * ۷۰px می‌رسید؛ نتیجه این بود که پنج دکمهٔ «تأیید/ویرایش/اطلاعات/رد/
+ * واگذاری» زیر هم می‌نشستند و دکمهٔ «رد» تنها به سطر بعد می‌افتاد. حالا
+ * دکمه‌ها شبکهٔ دوستونی هم‌عرض‌اند: یک ردیف دکمه به عرض ۳۳۰px جدول را از
+ * فضای پنل پهن‌تر می‌کرد و ۱۳۲px اسکرول افقی می‌ساخت.
+ */
+@media (min-width: 901px) {
+  .table-wrap .ad-requests-table th:last-child,
+  .table-wrap .ad-requests-table td.ad-requests-actions {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .table-wrap .ad-requests-table .table__actions {
+    display: grid;
+    /* کمینهٔ ۸۸px کمتر از عرض برچسب «واگذاری» است و دکمه را خرد می‌کند. */
+    grid-template-columns: repeat(2, minmax(88px, 1fr));
+    justify-content: stretch;
+  }
+
+  /*
+   * کفِ خوانا برای ستون‌های داده: بدون آن جدول تا عرض باقی‌مانده فشرده
+   * می‌شد و عنوان آگهی کنار تصویر بندانگشتی به ۱۲px می‌رسید و هر نویسه
+   * در یک سطر می‌شکست. ستون «درخواست‌دهنده» هم ایمیل و شناسهٔ بلند دارد.
+   */
+  .table-wrap .ad-requests-table .ad-requests-ad {
+    min-width: 220px;
+  }
+
+  .table-wrap .ad-requests-table .table__cell-main {
+    min-width: 176px;
+  }
+
+  .table-wrap .ad-requests-table td {
+    overflow-wrap: anywhere;
+  }
+}
+
+/*
+ * موبایل/تبلت کوچک: جدول ۷ ستونی به کارت تبدیل می‌شود.
+ *
+ * قبلاً همین‌جا فقط اسکرول افقی داشت و ستون عملیات (که زیر ۱۲۸۰px sticky
+ * است) تقریباً تمام عرض ۳۹۰px را می‌گرفت؛ نتیجه این بود که دادهٔ ردیف زیر
+ * دکمه‌ها گم می‌شد. حالا هر ردیف یک کارت مستقل است، سرستون‌ها حذف می‌شوند و
+ * برچسب هر سلول از data-label می‌آید.
+ */
+@media (max-width: 900px) {
+  .table-wrap:has(.ad-requests-table) {
+    overflow: visible;
+  }
+
+  /* عرض حداقلی ۶۴۰px که برای جدول‌های پرستون گذاشته شده اینجا معنا ندارد. */
+  .table-wrap .table.ad-requests-table:has(thead th:nth-child(5)) {
+    min-width: 0;
+  }
+
+  .table-wrap .ad-requests-table,
+  .table-wrap .ad-requests-table tbody,
+  .table-wrap .ad-requests-table tr,
+  .table-wrap .ad-requests-table td {
+    display: block;
+    width: auto;
+  }
+
+  .table-wrap .ad-requests-table thead {
+    display: none;
+  }
+
+  .table-wrap .ad-requests-table tbody tr {
+    margin: 0 var(--space-4) var(--space-3);
+    padding: var(--space-2) 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .table-wrap .ad-requests-table tbody tr:hover {
+    background: transparent;
+  }
+
+  .table-wrap .ad-requests-table td {
+    padding: 6px var(--space-4);
+    border-bottom: 0;
+  }
+
+  .table-wrap .ad-requests-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text-500);
+    font-size: 0.72rem;
+  }
+
+  .table-wrap .ad-requests-table td.ad-requests-select {
+    padding-block: 0 4px;
+  }
+
+  /* ستون عملیات دیگر sticky نیست؛ دکمه‌ها پایین کارت در یک ردیف می‌نشینند. */
+  .table-wrap .ad-requests-table td:has(> .table__actions) {
+    position: static;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .table-wrap .ad-requests-table td.ad-requests-actions {
+    padding-top: var(--space-3);
+  }
+
+  /*
+   * دکمه‌ها پایین کارت شبکهٔ هم‌عرض می‌شوند؛ عرض ستون‌ها با فضای کارت
+   * تنظیم می‌شود و دکمهٔ آخر هم به‌عرض بقیه می‌ماند (flex-wrap دکمهٔ آخر
+   * را تمام‌عرض می‌کرد).
+   */
+  .table-wrap .ad-requests-table .table__actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  /* ستون آگهی در حالت کارت تمام عرض است و متن راست‌چین می‌ماند. */
+  .table-wrap .ad-requests-table .ad-requests-ad {
+    min-width: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: start;
+  }
+
+  .table-wrap .ad-requests-table .table__cell-main {
+    min-width: 0;
+    /* چیپ جایگاه و برچسب وضعیت به‌قدر محتوای خودشان می‌مانند و تمام عرض کارت
+       را پر نمی‌کنند. */
+    align-items: flex-start;
+  }
+
+  .ad-requests-date {
+    white-space: normal;
+  }
+}
+
+/* دو فیلتر در هر ردیف تا نوار فیلترها در موبایل به‌اندازهٔ کل صفحه بلند نشود. */
+@media (max-width: 640px) {
+  .ad-requests-filter {
+    flex: 1 1 140px;
+  }
+}
+
+
+/*
+ * میان‌برهای صفحه‌کلید و نشان «تکراری» که به دکمه تبدیل شده است.
+ * دکمه باید مثل متن درون سلول بنشیند، نه مثل یک کنترل جدا.
+ */
+.ad-requests-shortcuts {
+  padding: 0 var(--space-5) var(--space-2);
+  font-size: 0.78rem;
+}
+
+.ad-requests-shortcuts kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+}
+
+
+/* پیش‌نمایش و هشدارهای تصویر در مودال تأیید. */
+.ad-approve-image__reasons {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+  font-size: 0.85rem;
+}
+
+.ad-approve-preview {
+  margin: 0;
+}
+
+.ad-approve-preview img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.ad-approve-preview figcaption {
+  padding-top: var(--space-1);
+  font-size: 0.75rem;
+}
+
+
+/* نوار ظرفیت بالای صف: جایگاه‌های در جریان با اشغال/ظرفیت و نشان پر/آزاد. */
+.ad-capacity {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ad-capacity__title {
+  margin: 0 0 var(--space-2);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ad-capacity__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ad-capacity__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.ad-capacity__item.is-full {
+  border-color: var(--danger, #b42318);
+}
+
+.ad-capacity__meta {
+  color: var(--text-muted);
+}

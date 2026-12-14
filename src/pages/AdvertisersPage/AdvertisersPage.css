@@ -1,0 +1,21 @@
+.advertisers__link {
+  color: var(--brand-500);
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.advertisers__link:hover {
+  text-decoration: underline;
+}
+
+.campaign-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.page-inline-alert {
+  padding: var(--space-4) var(--space-5);
+}

@@ -1,0 +1,39 @@
+.outbox-filter {
+  min-width: 160px;
+}
+
+.outbox-table td {
+  vertical-align: top;
+}
+
+/* ایمیل گیرنده جای شکستن دارد تا جدول در ۱۲۸۰ از لبهٔ پنل بیرون نزند. */
+.outbox-recipient {
+  max-width: 200px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.outbox-attempts {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.outbox-error {
+  max-width: 260px;
+  font-size: 0.78rem;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.outbox-template {
+  font-size: 0.82rem;
+}
+
+.outbox-template code {
+  font-size: 0.72rem;
+}
+
+/* پیام نتیجهٔ ارسال دوباره، بالای جدول و جدا از هدر پنل. */
+.outbox-notice {
+  margin-bottom: var(--space-3);
+}

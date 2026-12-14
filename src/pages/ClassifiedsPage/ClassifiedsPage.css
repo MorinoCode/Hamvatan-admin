@@ -1,0 +1,33 @@
+.classified-filter {
+  min-width: 190px;
+}
+
+.classified-count {
+  align-self: flex-end;
+  padding-bottom: var(--space-2);
+  white-space: nowrap;
+}
+
+.classified-alert {
+  margin-top: var(--space-3);
+}
+
+.classifieds-table__contact {
+  font-size: 0.8rem;
+  color: var(--text-500);
+}
+
+.classifieds-public-link {
+  font-size: 0.78rem;
+  color: var(--brand-600);
+}
+
+.classifieds-public-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .classified-filter {
+    min-width: 100%;
+  }
+}

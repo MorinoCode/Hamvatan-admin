@@ -1,0 +1,67 @@
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem);
+  flex-wrap: wrap;
+  padding-top: var(--space-3, 0.75rem);
+}
+
+.pagination__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  flex-wrap: wrap;
+}
+
+.pagination__size,
+.pagination__jump {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1, 0.25rem);
+}
+
+.pagination__size .field__control--sm,
+.pagination__jump .field__control--sm {
+  width: 5.5rem;
+}
+
+.pagination__pages {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pagination__page {
+  min-width: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border, #e0e7ef);
+  border-radius: var(--radius-sm, 10px);
+  background: var(--surface, #fff);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.pagination__page:hover {
+  border-color: var(--brand-500, #2b6390);
+  color: var(--brand-700, #14314c);
+}
+
+.pagination__page.is-active {
+  border-color: var(--brand-700, #14314c);
+  background: var(--brand-700, #14314c);
+  color: #fff;
+}
+
+@media (max-width: 720px) {
+  /* هدف لمسی موبایل؛ قاعده باید بعد از پایه بیاید تا min-width را بپوشاند. */
+  .pagination__page {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

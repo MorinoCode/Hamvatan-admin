@@ -1,0 +1,42 @@
+.ads-filter {
+  flex: 0 1 190px;
+}
+
+.ads-count {
+  padding-bottom: 8px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.ads-alert {
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+/* ستون‌های «آگهی» و «کمپین» در عرض ۱۲۸۰ باید کنار بقیه جا شوند. */
+.ads-table .table__cell-main {
+  min-width: 120px;
+}
+
+.ads-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.ads-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.ads-pagination__actions {
+  display: flex;
+  gap: var(--space-2);
+}

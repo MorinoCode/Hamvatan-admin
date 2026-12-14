@@ -1,0 +1,33 @@
+.job-filter {
+  min-width: 190px;
+}
+
+.job-count {
+  align-self: flex-end;
+  padding-bottom: var(--space-2);
+  white-space: nowrap;
+}
+
+.job-alert {
+  margin-top: var(--space-3);
+}
+
+.jobs-table__company {
+  font-size: 0.8rem;
+  color: var(--text-500);
+}
+
+.jobs-public-link {
+  font-size: 0.78rem;
+  color: var(--brand-600);
+}
+
+.jobs-public-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .job-filter {
+    min-width: 100%;
+  }
+}

@@ -1,0 +1,150 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid rgba(224, 231, 239, 0.9);
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow: 0 1px 0 rgba(14, 30, 47, 0.03), 0 10px 30px -24px rgba(14, 30, 47, 0.45);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+}
+
+.topbar__title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.5;
+}
+
+.topbar__title strong {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.topbar__eyebrow {
+  color: var(--text-400);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+
+.topbar__user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.topbar__avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--brand-100), #cfe0ef);
+  color: var(--brand-700);
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: inset 0 0 0 1px rgba(28, 67, 104, 0.12);
+}
+
+.topbar__user-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.45;
+}
+
+.topbar__user-text strong {
+  font-size: 0.85rem;
+}
+
+.topbar__user-text span {
+  color: var(--text-400);
+  font-size: 0.72rem;
+  direction: ltr;
+  text-align: start;
+}
+
+@media (max-width: 960px) {
+  .topbar {
+    padding-inline: var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar__user-text {
+    display: none;
+  }
+
+  /* موبایل: عنوان و حساب در یک ردیف، جست‌وجو تمام‌عرض زیر آن‌ها؛ پیش‌تر
+     جست‌وجو عنوان را کنار می‌زد و دکمهٔ خروج به ردیف سوم می‌افتاد. */
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: var(--space-2);
+  }
+
+  .topbar__title {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+
+  .topbar__user {
+    grid-area: 1 / 2 / 2 / 3;
+    justify-self: end;
+  }
+
+  .topbar__search {
+    grid-area: 2 / 1 / 3 / 3;
+    max-width: none;
+  }
+}
+
+.topbar__search {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+.topbar__search .field__control {
+  width: 100%;
+}
+
+.topbar__results {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  margin-top: var(--space-2);
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #fff;
+  box-shadow: var(--shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.12));
+  display: grid;
+  gap: 2px;
+}
+
+.topbar__result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.topbar__result:hover,
+.topbar__result:focus-visible {
+  background: var(--brand-50);
+}

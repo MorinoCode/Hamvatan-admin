@@ -1,0 +1,22 @@
+.error-boundary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-7) auto;
+  padding: var(--space-6);
+  max-width: 520px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.error-boundary__title {
+  font-size: 1.1rem;
+}
+
+.error-boundary__text {
+  color: var(--text-500);
+  font-size: 0.88rem;
+}

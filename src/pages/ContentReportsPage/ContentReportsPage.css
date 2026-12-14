@@ -1,0 +1,40 @@
+.content-reports-filter {
+  min-width: 150px;
+}
+
+/* متن شمارش زیر عنوان هدر پنل (نه داخل نوار فیلتر). */
+.content-reports-count {
+  font-size: 0.78rem;
+  line-height: 1.9;
+}
+
+.content-reports-alert {
+  padding: var(--space-3) 0;
+}
+
+.content-reports-table td {
+  vertical-align: top;
+}
+
+.content-reports-meta {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.content-reports-details {
+  max-width: 320px;
+  font-size: 0.82rem;
+  line-height: 1.9;
+}
+
+.content-reports-details span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.content-reports-note {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

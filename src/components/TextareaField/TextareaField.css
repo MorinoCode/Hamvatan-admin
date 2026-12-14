@@ -1,0 +1,4 @@
+/* ظاهر textarea از .field__control در style.css می‌آید. */
+textarea.field__control {
+  line-height: 1.8;
+}

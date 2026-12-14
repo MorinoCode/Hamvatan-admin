@@ -1,0 +1,18 @@
+.placement-row__input {
+  width: 100%;
+  max-width: 210px;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.placement-row__number {
+  width: 76px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.placement-row__code {
+  font-size: 0.8rem;
+  color: var(--brand-600);
+}

@@ -1,0 +1,76 @@
+.listings-filter {
+  flex: 0 1 180px;
+}
+
+.listings-count {
+  padding-bottom: 8px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* شمارندهٔ «صف» یک جملهٔ بلند است؛ در عرض‌های کوچک `nowrap` باعث می‌شد از
+   لبهٔ صفحه بیرون بزند (سرریز افقی ۴px در ۳۲۰px). اینجا اجازهٔ شکستن خط دارد. */
+@media (max-width: 720px) {
+  .listings-count {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+}
+
+.listings-alert {
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.listings-ad {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 210px;
+}
+
+.listings-thumb {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.listings-thumb--empty {
+  color: var(--text-400);
+  font-size: 0.66rem;
+  text-align: center;
+}
+
+.listings-price,
+.listings-date {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.listings-note {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listings-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.listings-pagination__actions {
+  display: flex;
+  gap: var(--space-2);
+}

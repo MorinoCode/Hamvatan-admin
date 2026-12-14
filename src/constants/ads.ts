@@ -1,0 +1,164 @@
+import type { AdRequestStatus, AdState, AdType, CampaignStatus } from '@/types'
+
+// قالب‌های تبلیغ؛ اسلاگ‌ها همان قرارداد API عمومی و سایت هستند.
+export const AD_TYPE = {
+  BANNER: 'banner',
+  SPONSORED_CARD: 'sponsored-card',
+  TEXT_LINK: 'text-link',
+} as const
+
+export const AD_TYPE_LABELS: Record<AdType, string> = {
+  banner: 'بنر تصویری',
+  'sponsored-card': 'کارت هم‌شکل محتوا',
+  'text-link': 'لینک متنی',
+}
+
+export const AD_TYPES: AdType[] = [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK]
+
+export const AD_STATE_LABELS: Record<AdState, string> = {
+  live: 'در حال نمایش',
+  waiting: 'در انتظار ظرفیت',
+  scheduled: 'زمان‌بندی‌شده',
+  ended: 'پایان‌یافته',
+  inactive: 'خاموش',
+  paused: 'متوقف',
+  draft: 'پیش‌نویس',
+  archived: 'آرشیوشده',
+}
+
+export type BadgeTone = 'success' | 'warning' | 'danger' | 'muted' | 'info'
+
+export const AD_STATE_TONE: Record<AdState, BadgeTone> = {
+  live: 'success',
+  waiting: 'warning',
+  scheduled: 'info',
+  ended: 'muted',
+  inactive: 'danger',
+  paused: 'warning',
+  draft: 'muted',
+  archived: 'muted',
+}
+
+export const AD_STATE_OPTIONS: Array<{ value: AdState; label: string }> = [
+  { value: 'live', label: AD_STATE_LABELS.live },
+  { value: 'waiting', label: AD_STATE_LABELS.waiting },
+  { value: 'scheduled', label: AD_STATE_LABELS.scheduled },
+  { value: 'ended', label: AD_STATE_LABELS.ended },
+  { value: 'inactive', label: AD_STATE_LABELS.inactive },
+  { value: 'paused', label: AD_STATE_LABELS.paused },
+  { value: 'draft', label: AD_STATE_LABELS.draft },
+  { value: 'archived', label: AD_STATE_LABELS.archived },
+]
+
+// وضعیت صف بازبینی؛ آگهی تا «تأییدشده» نشود در سایت دیده نمی‌شود.
+export const AD_REQUEST_STATUS_LABELS: Record<AdRequestStatus, string> = {
+  pending: 'در انتظار تأیید',
+  needs_info: 'نیازمند اطلاعات',
+  approved: 'تأییدشده',
+  rejected: 'ردشده',
+}
+
+export const AD_REQUEST_STATUS_TONE: Record<AdRequestStatus, BadgeTone> = {
+  pending: 'warning',
+  needs_info: 'info',
+  approved: 'success',
+  rejected: 'danger',
+}
+
+export const AD_REQUEST_STATUS_OPTIONS: Array<{ value: AdRequestStatus; label: string }> = (
+  ['pending', 'needs_info', 'approved', 'rejected'] as AdRequestStatus[]
+).map((value) => ({ value, label: AD_REQUEST_STATUS_LABELS[value] }))
+
+export const CAMPAIGN_STATUS_LABELS: Record<CampaignStatus, string> = {
+  draft: 'پیش‌نویس',
+  active: 'فعال',
+  paused: 'متوقف',
+  finished: 'پایان‌یافته',
+  archived: 'بایگانی',
+}
+
+export const CAMPAIGN_STATUS_TONE: Record<CampaignStatus, BadgeTone> = {
+  draft: 'muted',
+  active: 'success',
+  paused: 'warning',
+  finished: 'muted',
+  archived: 'muted',
+}
+
+export const CAMPAIGN_STATUS_OPTIONS = (
+  Object.keys(CAMPAIGN_STATUS_LABELS) as CampaignStatus[]
+).map((value) => ({ value, label: CAMPAIGN_STATUS_LABELS[value] }))
+
+/**
+ * قالب‌های پذیرفته‌شده هر جایگاه — آینه‌ی `frontend/src/constants/adPlacements.ts`.
+ * `AdSlot` سایت آگهی با قالب ناسازگار را بی‌صدا نمایش نمی‌دهد؛ پنل قبل از ذخیره
+ * هشدار می‌دهد تا کاربر بداند چرا آگهی‌اش دیده نمی‌شود. تعریف جایگاه‌های جدید
+ * از دیتابیس می‌آید و این نقشه فقط برای جایگاه‌های شناخته‌شده است.
+ */
+export const AD_PLACEMENT_FORMATS: Record<string, AdType[]> = {
+  'home-hero': [AD_TYPE.BANNER],
+  'news-top': [AD_TYPE.BANNER],
+  'news-bottom': [AD_TYPE.BANNER],
+  'article-top': [AD_TYPE.BANNER],
+  // پایان خبر تنها جایگاه بومی کارت هم‌شکل محتواست (migration 044).
+  'article-bottom': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'jobs-top': [AD_TYPE.BANNER],
+  'jobs-bottom': [AD_TYPE.BANNER],
+  'job-top': [AD_TYPE.BANNER],
+  'classifieds-top': [AD_TYPE.BANNER],
+  'classifieds-bottom': [AD_TYPE.BANNER],
+  // کارت میان فهرست فقط کارت هم‌شکل محتوا می‌پذیرد (migration 045).
+  'news-infeed': [AD_TYPE.SPONSORED_CARD],
+  'classifieds-infeed': [AD_TYPE.SPONSORED_CARD],
+  'classified-top': [AD_TYPE.BANNER],
+  'businesses-top': [AD_TYPE.BANNER],
+  'businesses-bottom': [AD_TYPE.BANNER],
+  'business-top': [AD_TYPE.BANNER],
+  'advertise-top': [AD_TYPE.BANNER],
+  'status-top': [AD_TYPE.BANNER],
+  'listing-status-top': [AD_TYPE.BANNER],
+}
+
+/**
+ * هر جایگاه در کدام صفحه/بخش سایت استفاده می‌شود — فقط برای نمایش در پنل،
+ * تا مدیر بداند تغییر جایگاه یک آگهی یعنی تغییر «کدام صفحه». مقدارها با
+ * `<AdSlot placement>` در سایت هم‌خوان‌اند (scripts/check-placements.mjs).
+ */
+export const AD_PLACEMENT_PAGES: Record<string, string> = {
+  'home-hero': 'صفحهٔ اصلی (بیلبورد)',
+  'news-top': 'بالای صفحهٔ اخبار',
+  'news-bottom': 'پایین صفحهٔ اخبار',
+  'article-top': 'بالای صفحهٔ خبر',
+  'article-bottom': 'پایین صفحهٔ خبر',
+  'jobs-top': 'بالای صفحهٔ مشاغل',
+  'jobs-bottom': 'پایین صفحهٔ مشاغل',
+  'job-top': 'بالای صفحهٔ آگهی کاری',
+  'classifieds-top': 'بالای صفحهٔ آگهی‌ها',
+  'classifieds-bottom': 'پایین صفحهٔ آگهی‌ها',
+  'news-infeed': 'بین کارت‌های صفحهٔ اخبار (بعد از کارت ۵)',
+  'classifieds-infeed': 'بین کارت‌های صفحهٔ آگهی‌ها (بعد از کارت ۵)',
+  'classified-top': 'بالای صفحهٔ آگهی متفرقه',
+  'businesses-top': 'بالای صفحهٔ کسب‌وکارها',
+  'businesses-bottom': 'پایین صفحهٔ کسب‌وکارها',
+  'business-top': 'بالای پروفایل کسب‌وکار',
+  'advertise-top': 'بالای صفحهٔ درخواست تبلیغات',
+  'status-top': 'بالای صفحهٔ وضعیت درخواست تبلیغ',
+  'listing-status-top': 'بالای صفحهٔ وضعیت آگهی',
+}
+
+export function placementPagesLabel(code: string): string {
+  return AD_PLACEMENT_PAGES[code] ?? 'نامشخص (جایگاه تازه)'
+}
+
+/** null یعنی برای این کد فرمت تعریف نشده و محدودیتی هم اعمال نمی‌شود. */
+export function placementAccepts(code: string, type: AdType): boolean | null {
+  const formats = AD_PLACEMENT_FORMATS[code]
+  if (!formats) return null
+  return formats.includes(type)
+}
+
+export function placementFormatsLabel(code: string): string {
+  const formats = AD_PLACEMENT_FORMATS[code]
+  if (!formats) return 'بدون محدودیت قالب'
+  return formats.map((type) => AD_TYPE_LABELS[type]).join('، ')
+}

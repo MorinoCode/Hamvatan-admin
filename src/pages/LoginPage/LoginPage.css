@@ -1,0 +1,80 @@
+.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-5) var(--space-4);
+  background:
+    radial-gradient(60% 50% at 85% 10%, rgba(94, 164, 214, 0.22), rgba(94, 164, 214, 0) 60%),
+    radial-gradient(circle at 15% 15%, #1d3b58, var(--brand-900) 55%, #081522 100%);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  box-shadow: var(--shadow-lg);
+}
+
+.login-card__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.login-card__logo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, var(--brand-700), var(--brand-900));
+  color: var(--accent-500);
+  font-size: 1.25rem;
+  font-weight: 700;
+  box-shadow: 0 10px 20px -14px rgba(11, 26, 43, 0.9);
+}
+
+.login-card__brand div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.5;
+}
+
+.login-card__brand strong {
+  font-size: 1rem;
+}
+
+.login-card__brand span {
+  color: var(--text-500);
+  font-size: 0.78rem;
+}
+
+.login-card__intro h1 {
+  font-size: 1.3rem;
+}
+
+.login-card__intro p {
+  margin-top: 4px;
+  color: var(--text-500);
+  font-size: 0.86rem;
+}
+
+.login-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.login-card__note {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--text-400);
+  font-size: 0.75rem;
+  line-height: 1.8;
+}

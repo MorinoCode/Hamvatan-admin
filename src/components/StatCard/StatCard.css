@@ -1,0 +1,51 @@
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.22s var(--ease-out, ease),
+    box-shadow 0.22s var(--ease-out, ease),
+    border-color 0.22s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.stat-card__label {
+  color: var(--text-500);
+  font-size: 0.8rem;
+}
+
+.stat-card__value {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.stat-card__hint {
+  color: var(--text-400);
+  font-size: 0.74rem;
+}
+
+.stat-card--accent {
+  border-color: #f0dcae;
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(226, 178, 60, 0.12), rgba(226, 178, 60, 0) 65%),
+    linear-gradient(180deg, #fffdf7, #fff);
+}
+
+.stat-card--accent .stat-card__value {
+  color: var(--warning-600);
+}
+
+.stat-card--success .stat-card__value {
+  color: var(--success-600);
+}

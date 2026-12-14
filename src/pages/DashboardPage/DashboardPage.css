@@ -1,0 +1,39 @@
+.stat-grid {
+  display: grid;
+  gap: var(--space-4);
+  /* ۶ کارت آمار در ۱۲۸۰ دو ردیف ۳تایی متعادل می‌سازند، نه ۴+۲. */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.dashboard-note {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--accent-500);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.dashboard-note h2 {
+  font-size: 0.98rem;
+  margin-bottom: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  /* در موبایل کارت‌های آمار دوستونه می‌شوند تا شش کارت یک‌ستونی صفحه را
+     بی‌دلیل بلند نکنند. */
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-card {
+    padding: var(--space-3);
+  }
+}
+
+.dashboard-note p {
+  max-width: 88ch;
+  color: var(--text-500);
+  font-size: 0.85rem;
+  line-height: 1.9;
+}

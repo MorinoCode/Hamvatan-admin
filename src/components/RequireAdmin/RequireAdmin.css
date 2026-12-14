@@ -1,0 +1,5 @@
+.require-admin__denied {
+  max-width: 560px;
+  margin: var(--space-7) auto;
+  padding-inline: var(--space-4);
+}

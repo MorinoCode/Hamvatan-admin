@@ -1,0 +1,39 @@
+/* تصویر منتخب خبر: پیش‌نمایش ۱۶:۹ تا ابعاد کارت شبکه‌های اجتماعی همان باشد که
+   کاربر در og:image می‌بیند. سبک با بقیهٔ فیلدهای فرم یکی است. */
+.news-cover {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.news-cover__preview img {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+}
+
+.news-cover__empty {
+  margin: 0;
+  padding: 0.75rem;
+  max-width: 360px;
+  border: 1px dashed var(--border);
+  border-radius: 0.5rem;
+  color: var(--text-500);
+  font-size: 0.85rem;
+}
+
+.news-cover__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.news-cover__error {
+  margin: 0;
+  color: var(--danger-600);
+  font-size: 0.85rem;
+}

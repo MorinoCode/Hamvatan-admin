@@ -1,0 +1,67 @@
+#ad-form {
+  display: grid;
+}
+
+.checkbox-card.is-checked {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+}
+
+#ad-form .field__hint {
+  line-height: 1.7;
+}
+
+/* انتخاب فایل تصویر: پیش‌نمایش کنار دکمه‌ها، بدون وابستگی به URL دستی. */
+.ad-image-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.ad-image-picker__preview {
+  flex: 0 0 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 92px;
+  max-height: 180px;
+  padding: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.ad-image-picker__preview img {
+  max-width: 100%;
+  max-height: 160px;
+  width: auto;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.ad-image-picker__empty {
+  color: var(--text-400);
+  font-size: 0.78rem;
+}
+
+.ad-image-picker__body {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ad-image-picker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ad-image-picker__notice {
+  color: var(--success-600);
+}

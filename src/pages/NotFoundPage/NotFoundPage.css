@@ -1,0 +1,24 @@
+/* صفحهٔ ۴۰۴ پنل بیرون از قالب اصلی رندر می‌شود؛ پس خودش یک سطح تمام‌صفحه
+   با هالهٔ ملایم برند و کارت وسط‌چین می‌سازد تا بن‌بست به‌نظر نرسد. */
+.not-found-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-6) var(--space-4);
+  background-color: var(--surface-muted);
+  background-image: radial-gradient(
+    900px 380px at 50% -120px,
+    rgba(43, 99, 144, 0.14),
+    rgba(43, 99, 144, 0) 70%
+  );
+  background-repeat: no-repeat;
+}
+
+.not-found-page .empty-state {
+  width: min(520px, 100%);
+  padding: var(--space-7) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}

@@ -1,0 +1,35 @@
+.form-alert {
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+.form-alert--error {
+  background: var(--danger-50);
+  border-color: #f3c9c4;
+  color: var(--danger-600);
+}
+
+.form-alert--success {
+  background: var(--success-50);
+  border-color: #bfe3d0;
+  color: var(--success-600);
+}
+
+.form-alert--info {
+  background: var(--info-50);
+  border-color: #cbdfef;
+  color: var(--info-600);
+}
+
+/* پیام کلی + فهرست فیلدهای مشکل‌دار؛ فاصله کم تا یک بلوک خطا دیده شود. */
+.form-alert__fields {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+}
+
+.form-alert__field {
+  font-weight: 600;
+}
