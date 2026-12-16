@@ -716,3 +716,44 @@ describe('ویرایش هم‌زمان با آپلود', () => {
     expect(screen.getByAltText('پیش‌نمایش تصویر آگهی')).toHaveAttribute('src', '/new.png')
   })
 })
+
+describe('میان‌برهای صف، فوکوس بعد از اقدام و نمایش ارسال‌های یک فرستنده', () => {
+  it('j/k فوکوس را جابه‌جا می‌کنند و a/e دکمهٔ همان ردیف را می‌زنند', () => {
+    renderPage()
+    fireEvent.keyDown(document.body, { key: 'j' })
+    const rows = document.querySelectorAll('.ad-requests-table tbody tr')
+    expect(rows[0].querySelector('.table__actions .btn')).not.toBeNull()
+    fireEvent.keyDown(document.body, { key: 'k' })
+    // کلید همراه ctrl، کلید ناشناس و تایپ داخل فیلد نادیده گرفته می‌شوند
+    fireEvent.keyDown(document.body, { key: 'e', ctrlKey: true })
+    fireEvent.keyDown(document.body, { key: 'z' })
+    fireEvent.keyDown(screen.getByLabelText('جست‌وجو'), { key: 'e' })
+    expect(screen.queryByText('ویرایش محتوای درخواست')).not.toBeInTheDocument()
+
+    fireEvent.keyDown(document.body, { key: 'e' })
+    expect(screen.getByText('ویرایش محتوای درخواست')).toBeInTheDocument()
+    // با دیالوگ باز میان‌برها غیرفعال‌اند
+    fireEvent.keyDown(document.body, { key: 'r' })
+    expect(screen.queryByText('رد درخواست', { selector: 'h2' })).not.toBeInTheDocument()
+  })
+
+  it('بعد از تأیید موفق، با رسیدن داده فوکوس به ردیف همان جایگاه برمی‌گردد', () => {
+    const { rerender } = renderPage()
+    fireEvent.click(screen.getAllByRole('button', { name: 'تأیید' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'تأیید و انتشار' }))
+    act(() => approveMutate.mock.calls[0][1].onSuccess())
+    expect(screen.getByText(/تأیید و منتشر شد/)).toBeInTheDocument()
+    const current = mocks.requests()
+    mocks.requests.mockReturnValue({ ...current, data: { ...current.data, items: [...current.data.items] } })
+    rerender(<MemoryRouter><AdRequestsPage /></MemoryRouter>)
+    expect(document.activeElement?.closest('tr')).toBe(document.querySelector('.ad-requests-table tbody tr'))
+  })
+
+  it('در پیش‌نمایش ارسال تکراری، جست‌وجو روی نام همان فرستنده می‌رود', () => {
+    renderPage()
+    fireEvent.click(screen.getAllByRole('button', { name: /عنوان/ })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'نمایش همهٔ درخواست‌های این فرستنده' }))
+    expect(screen.getByLabelText('جست‌وجو')).toHaveValue('برند')
+    expect(screen.queryByText('پیش‌نمایش آگهی')).not.toBeInTheDocument()
+  })
+})

@@ -2,9 +2,11 @@ import './NewsPage.css'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Badge from '@/components/Badge/Badge'
+import ConfirmDialog from '@/components/ConfirmDialog/ConfirmDialog'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
-import Modal from '@/components/Modal/Modal'
 import NewsFormModal from '@/components/NewsFormModal/NewsFormModal'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
@@ -21,23 +23,41 @@ import { formatDateTime, formatNumber } from '@/utils/format'
 
 const STATUS_OPTIONS: Array<{ value: NewsStatus; label: string }> = [
   { value: 'draft', label: 'پیش‌نویس' },
+  { value: 'pending', label: 'در انتظار بازبینی' },
   { value: 'published', label: 'منتشرشده' },
+  { value: 'rejected', label: 'ردشده' },
   { value: 'archived', label: 'آرشیو' },
 ]
 
 const STATUS_LABELS: Record<NewsStatus, string> = {
   draft: 'پیش‌نویس',
+  pending: 'در انتظار بازبینی',
   published: 'منتشرشده',
+  rejected: 'ردشده',
   archived: 'آرشیو',
 }
 
 const STATUS_TONE: Record<NewsStatus, BadgeTone> = {
   draft: 'muted',
+  pending: 'warning',
   published: 'success',
+  rejected: 'danger',
   archived: 'muted',
 }
 
 /** فهرست همه اخبار؛ همان ردیف‌هایی که سایت از /api/news می‌خواند. */
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'خبر', label: 'خبر' },
+  { key: 'دسته', label: 'دسته' },
+  { key: 'منبع', label: 'منبع' },
+  { key: 'سوئدی', label: 'سوئدی' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'انتشار', label: 'انتشار' },
+  { key: 'آخرین ویرایش', label: 'آخرین ویرایش' },
+  { key: 'actions', label: '' },
+]
+
 export default function NewsPage() {
   useDocumentTitle('اخبار')
 
@@ -108,7 +128,7 @@ export default function NewsPage() {
     <div className="stack">
       <PageHeader
         title="اخبار"
-        description="افزودن، ویرایش و حذف خبرهای صفحه /news. همه ردیف‌ها از دیتابیس می‌آیند و هر تغییر همین‌جا در سایت دیده می‌شود."
+        description="نوشتن، ویرایش و حذف خبرهای سایت. هر تغییری که این‌جا بدهید بلافاصله در سایت دیده می‌شود."
         action={
           <button
             type="button"
@@ -127,7 +147,7 @@ export default function NewsPage() {
 
       {!options.isPending && !categories.length && (
         <FormAlert tone="info">
-          هیچ دسته خبری فعال نیست؛ ابتدا داده مرجع news_categories را بررسی کنید.
+          هنوز هیچ دستهٔ خبری تعریف نشده، پس خبر تازه نمی‌توان ساخت. به پشتیبان فنی خبر دهید (جدول news_categories).
         </FormAlert>
       )}
 
@@ -138,8 +158,61 @@ export default function NewsPage() {
           resetToFirstPage()
         }}
       >
-        <div className="toolbar">
-          <div className="toolbar__grow">
+        <FilterBar
+          filters={
+            <>
+              <div className="news-filter">
+                <SelectField
+                  id="news-filter-category"
+                  label="دسته"
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={categories.map((category) => ({
+                    value: category.slug,
+                    label: category.label,
+                  }))}
+                  placeholder="همه دسته‌ها"
+                />
+              </div>
+
+              <div className="news-filter">
+                <SelectField
+                  id="news-filter-status"
+                  label="وضعیت"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={STATUS_OPTIONS}
+                  placeholder="همه وضعیت‌ها"
+                />
+              </div>
+
+              <div className="news-filter">
+                <SelectField
+                  id="news-filter-swedish"
+                  label="نسخهٔ سوئدی"
+                  value={swedishFilter}
+                  onChange={(event) => setSwedishFilter(event.target.value as '' | 'yes' | 'no')}
+                  options={[
+                    { value: 'no', label: 'بدون ترجمه' },
+                    { value: 'yes', label: 'دارد' },
+                  ]}
+                  placeholder="همه"
+                />
+              </div>
+            </>
+          }
+          trailing={
+            <>
+              <span className="news-count muted">{formatNumber(total)} خبر</span>
+            </>
+          }
+        >
             <label className="field__label" htmlFor="news-search">
               جست‌وجو
             </label>
@@ -153,55 +226,7 @@ export default function NewsPage() {
               }}
               placeholder="عنوان، خلاصه یا نشانی"
             />
-          </div>
-
-          <div className="news-filter">
-            <SelectField
-              id="news-filter-category"
-              label="دسته"
-              value={categoryFilter}
-              onChange={(event) => {
-                setCategoryFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={categories.map((category) => ({
-                value: category.slug,
-                label: category.label,
-              }))}
-              placeholder="همه دسته‌ها"
-            />
-          </div>
-
-          <div className="news-filter">
-            <SelectField
-              id="news-filter-status"
-              label="وضعیت"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={STATUS_OPTIONS}
-              placeholder="همه وضعیت‌ها"
-            />
-          </div>
-
-          <div className="news-filter">
-            <SelectField
-              id="news-filter-swedish"
-              label="نسخهٔ سوئدی"
-              value={swedishFilter}
-              onChange={(event) => setSwedishFilter(event.target.value as '' | 'yes' | 'no')}
-              options={[
-                { value: 'no', label: 'بدون ترجمه' },
-                { value: 'yes', label: 'دارد' },
-              ]}
-              placeholder="همه"
-            />
-          </div>
-
-          <span className="news-count muted">{formatNumber(total)} خبر</span>
-        </div>
+        </FilterBar>
 
         {news.isPending && <PageLoader label="در حال دریافت اخبار…" />}
 
@@ -229,81 +254,65 @@ export default function NewsPage() {
         )}
 
         {items.length > 0 && (
-          <div className="table-wrap">
-            <table className="table news-table">
-              <thead>
-                <tr>
-                  <th>خبر</th>
-                  <th>دسته</th>
-                  <th>منبع</th>
-                  <th>سوئدی</th>
-                  <th>وضعیت</th>
-                  <th>انتشار</th>
-                  <th>آخرین ویرایش</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS} className="news-table">
                 {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <div className="table__cell-main">
-                        <span className="table__title">{item.title}</span>
-                        <span className="table__meta mono">/{item.slug}</span>
-                        {item.summary && <span className="news-table__summary">{item.summary}</span>}
-                        {item.status === 'published' ? (
-                          <a
-                            className="news-public-link"
-                            href={publicUrl(item)}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            مشاهده در سایت ↗
-                          </a>
-                        ) : (
-                          <span className="table__meta">در سایت منتشر نشده</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>{item.categoryLabel || '—'}</td>
-                    <td>{item.sourceLabel || '—'}</td>
-                    <td>
-                      {hasSwedish(item) ? (
-                        <Badge tone="success">دارد</Badge>
-                      ) : (
-                        <Badge tone="muted">ندارد</Badge>
-                      )}
-                    </td>
-                    <td>
-                      <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
-                    </td>
-                    <td className="nowrap table__meta">
-                      {item.publishedAt ? formatDateTime(item.publishedAt) : '—'}
-                    </td>
-                    <td className="nowrap table__meta">{formatDateTime(item.updatedAt)}</td>
-                    <td>
-                      <div className="table__actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => openEdit(item)}
-                        >
-                          ویرایش
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--danger btn--sm"
-                          onClick={() => setDeletingNews(item)}
-                        >
-                          حذف
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+            <tr key={item.id}>
+              <td>
+                <div className="table__cell-main">
+                  <span className="table__title">{item.title}</span>
+                  <span className="table__meta mono">/{item.slug}</span>
+                  {item.summary && <span className="news-table__summary">{item.summary}</span>}
+                  {item.status === 'published' ? (
+                    <a
+                      className="news-public-link"
+                      href={publicUrl(item)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      مشاهده در سایت ↗
+                    </a>
+                  ) : (
+                    <span className="table__meta">در سایت منتشر نشده</span>
+                  )}
+                </div>
+              </td>
+              <td>{item.categoryLabel || '—'}</td>
+              <td>{item.sourceLabel || '—'}</td>
+              <td>
+                {hasSwedish(item) ? (
+                  <Badge tone="success">دارد</Badge>
+                ) : (
+                  <Badge tone="muted">ندارد</Badge>
+                )}
+              </td>
+              <td>
+                <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
+              </td>
+              <td className="nowrap table__meta">
+                {item.publishedAt ? formatDateTime(item.publishedAt) : '—'}
+              </td>
+              <td className="nowrap table__meta">{formatDateTime(item.updatedAt)}</td>
+              <td>
+                <div className="table__actions">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => openEdit(item)}
+                  >
+                    ویرایش
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--danger btn--sm"
+                    onClick={() => setDeletingNews(item)}
+                  >
+                    حذف
+                  </button>
+                </div>
+              </td>
+            </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
 
         <Pagination
@@ -322,32 +331,21 @@ export default function NewsPage() {
         onClose={() => setFormOpen(false)}
       />
 
-      <Modal
+      <ConfirmDialog
         open={Boolean(deletingNews)}
         title="حذف خبر"
+        confirmLabel="حذف قطعی"
+        pendingLabel="در حال حذف…"
+        isPending={deleteNews.isPending}
+        error={deleteNews.error?.message}
+        onConfirm={() => deleteNews.mutate(deletingNews!.id, { onSuccess: () => setDeletingNews(null) })}
         onClose={() => setDeletingNews(null)}
-        footer={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setDeletingNews(null)}>
-              انصراف
-            </button>
-            <button
-              type="button"
-              className="btn btn--danger"
-              disabled={deleteNews.isPending}
-              onClick={() => deleteNews.mutate(deletingNews!.id, { onSuccess: () => setDeletingNews(null) })}
-            >
-              {deleteNews.isPending ? 'در حال حذف…' : 'حذف قطعی'}
-            </button>
-          </>
-        }
       >
         <p>
-          خبر «{deletingNews?.title}» از دیتابیس حذف می‌شود و بلافاصله از /news برداشته می‌شود.
+          خبر «{deletingNews?.title}» برای همیشه حذف می‌شود و دیگر در سایت دیده نمی‌شود.
         </p>
-        <p className="muted">لینک عمومی این خبر از این پس ۴۰۴ برمی‌گرداند.</p>
-        <FormAlert>{deleteNews.error?.message}</FormAlert>
-      </Modal>
+        <p className="muted">لینک عمومی این خبر دیگر باز نمی‌شود.</p>
+      </ConfirmDialog>
     </div>
   )
 }

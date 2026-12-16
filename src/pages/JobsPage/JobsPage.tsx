@@ -1,10 +1,12 @@
 import './JobsPage.css'
 import { useMemo, useState } from 'react'
 import Badge from '@/components/Badge/Badge'
+import ConfirmDialog from '@/components/ConfirmDialog/ConfirmDialog'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import JobFormModal from '@/components/JobFormModal/JobFormModal'
-import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import Pagination from '@/components/Pagination/Pagination'
@@ -54,6 +56,18 @@ const EMPLOYMENT_LABELS: Record<string, string> = {
 }
 
 /** فهرست همه آگهی‌های کاری؛ همان ردیف‌هایی که سایت از /api/jobs می‌خواند. */
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'آگهی', label: 'آگهی' },
+  { key: 'دسته', label: 'دسته' },
+  { key: 'شهر', label: 'شهر' },
+  { key: 'نوع', label: 'نوع' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'انتشار', label: 'انتشار' },
+  { key: 'آخرین ویرایش', label: 'آخرین ویرایش' },
+  { key: 'actions', label: '' },
+]
+
 export default function JobsPage() {
   useDocumentTitle('آگهی‌های کاری')
 
@@ -104,7 +118,7 @@ export default function JobsPage() {
     <div className="stack">
       <PageHeader
         title="آگهی‌های کاری"
-        description="افزودن، ویرایش و حذف آگهی‌های صفحه /jobs. همه ردیف‌ها از دیتابیس می‌آیند و هر تغییر همین‌جا در سایت دیده می‌شود."
+        description="همهٔ آگهی‌های استخدام سایت. هر تغییری که این‌جا بدهید بلافاصله در سایت دیده می‌شود."
         action={
           <button
             type="button"
@@ -123,7 +137,7 @@ export default function JobsPage() {
 
       {!options.isPending && !categories.length && (
         <FormAlert tone="info">
-          هیچ دسته شغلی فعالی نیست؛ ابتدا داده مرجع job_categories را بررسی کنید.
+          هنوز هیچ دستهٔ شغلی تعریف نشده، پس آگهی تازه نمی‌توان ساخت. به پشتیبان فنی خبر دهید (جدول job_categories).
         </FormAlert>
       )}
 
@@ -134,8 +148,47 @@ export default function JobsPage() {
           resetToFirstPage()
         }}
       >
-        <div className="toolbar">
-          <div className="toolbar__grow">
+        <FilterBar
+          filters={
+            <>
+              <div className="job-filter">
+                <SelectField
+                  id="jobs-filter-category"
+                  label="دسته"
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={categories.map((category) => ({
+                    value: category.slug,
+                    label: category.label,
+                  }))}
+                  placeholder="همه دسته‌ها"
+                />
+              </div>
+
+              <div className="job-filter">
+                <SelectField
+                  id="jobs-filter-status"
+                  label="وضعیت"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={STATUS_OPTIONS}
+                  placeholder="همه وضعیت‌ها"
+                />
+              </div>
+            </>
+          }
+          trailing={
+            <>
+              <span className="job-count muted">{formatNumber(total)} آگهی</span>
+            </>
+          }
+        >
             <label className="field__label" htmlFor="jobs-search">
               جست‌وجو
             </label>
@@ -149,41 +202,7 @@ export default function JobsPage() {
               }}
               placeholder="عنوان، شرکت، متن یا نشانی"
             />
-          </div>
-
-          <div className="job-filter">
-            <SelectField
-              id="jobs-filter-category"
-              label="دسته"
-              value={categoryFilter}
-              onChange={(event) => {
-                setCategoryFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={categories.map((category) => ({
-                value: category.slug,
-                label: category.label,
-              }))}
-              placeholder="همه دسته‌ها"
-            />
-          </div>
-
-          <div className="job-filter">
-            <SelectField
-              id="jobs-filter-status"
-              label="وضعیت"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={STATUS_OPTIONS}
-              placeholder="همه وضعیت‌ها"
-            />
-          </div>
-
-          <span className="job-count muted">{formatNumber(total)} آگهی</span>
-        </div>
+        </FilterBar>
 
         {jobs.isPending && <PageLoader label="در حال دریافت آگهی‌های کاری…" />}
 
@@ -211,77 +230,61 @@ export default function JobsPage() {
         )}
 
         {items.length > 0 && (
-          <div className="table-wrap">
-            <table className="table jobs-table">
-              <thead>
-                <tr>
-                  <th>آگهی</th>
-                  <th>دسته</th>
-                  <th>شهر</th>
-                  <th>نوع</th>
-                  <th>وضعیت</th>
-                  <th>انتشار</th>
-                  <th>آخرین ویرایش</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS} className="jobs-table">
                 {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <div className="table__cell-main">
-                        <span className="table__title">{item.title}</span>
-                        <span className="table__meta mono">/{item.slug}</span>
-                        {item.companyName && (
-                          <span className="jobs-table__company">{item.companyName}</span>
-                        )}
-                        {item.status === 'active' ? (
-                          <a
-                            className="jobs-public-link"
-                            href={publicUrl(item)}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            مشاهده در سایت ↗
-                          </a>
-                        ) : (
-                          <span className="table__meta">در سایت منتشر نشده</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>{item.categoryLabel || '—'}</td>
-                    <td>{item.cityLabel || '—'}</td>
-                    <td>{EMPLOYMENT_LABELS[item.employmentType] ?? item.employmentType}</td>
-                    <td>
-                      <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
-                    </td>
-                    <td className="nowrap table__meta">
-                      {item.publishedAt ? formatDateTime(item.publishedAt) : '—'}
-                    </td>
-                    <td className="nowrap table__meta">{formatDateTime(item.updatedAt)}</td>
-                    <td>
-                      <div className="table__actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => openEdit(item)}
-                        >
-                          ویرایش
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--danger btn--sm"
-                          onClick={() => setDeletingJob(item)}
-                        >
-                          حذف
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+            <tr key={item.id}>
+              <td>
+                <div className="table__cell-main">
+                  <span className="table__title">{item.title}</span>
+                  <span className="table__meta mono">/{item.slug}</span>
+                  {item.companyName && (
+                    <span className="jobs-table__company">{item.companyName}</span>
+                  )}
+                  {item.status === 'active' ? (
+                    <a
+                      className="jobs-public-link"
+                      href={publicUrl(item)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      مشاهده در سایت ↗
+                    </a>
+                  ) : (
+                    <span className="table__meta">در سایت منتشر نشده</span>
+                  )}
+                </div>
+              </td>
+              <td>{item.categoryLabel || '—'}</td>
+              <td>{item.cityLabel || '—'}</td>
+              <td>{EMPLOYMENT_LABELS[item.employmentType] ?? item.employmentType}</td>
+              <td>
+                <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
+              </td>
+              <td className="nowrap table__meta">
+                {item.publishedAt ? formatDateTime(item.publishedAt) : '—'}
+              </td>
+              <td className="nowrap table__meta">{formatDateTime(item.updatedAt)}</td>
+              <td>
+                <div className="table__actions">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => openEdit(item)}
+                  >
+                    ویرایش
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--danger btn--sm"
+                    onClick={() => setDeletingJob(item)}
+                  >
+                    حذف
+                  </button>
+                </div>
+              </td>
+            </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
 
         <Pagination
@@ -300,32 +303,21 @@ export default function JobsPage() {
         onClose={() => setFormOpen(false)}
       />
 
-      <Modal
+      <ConfirmDialog
         open={Boolean(deletingJob)}
         title="حذف آگهی کاری"
+        confirmLabel="حذف قطعی"
+        pendingLabel="در حال حذف…"
+        isPending={deleteJob.isPending}
+        error={deleteJob.error?.message}
+        onConfirm={() => deleteJob.mutate(deletingJob!.id, { onSuccess: () => setDeletingJob(null) })}
         onClose={() => setDeletingJob(null)}
-        footer={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setDeletingJob(null)}>
-              انصراف
-            </button>
-            <button
-              type="button"
-              className="btn btn--danger"
-              disabled={deleteJob.isPending}
-              onClick={() => deleteJob.mutate(deletingJob!.id, { onSuccess: () => setDeletingJob(null) })}
-            >
-              {deleteJob.isPending ? 'در حال حذف…' : 'حذف قطعی'}
-            </button>
-          </>
-        }
       >
         <p>
-          آگهی «{deletingJob?.title}» از دیتابیس حذف می‌شود و بلافاصله از /jobs برداشته می‌شود.
+          آگهی «{deletingJob?.title}» برای همیشه حذف می‌شود و دیگر در سایت دیده نمی‌شود.
         </p>
-        <p className="muted">لینک عمومی این آگهی از این پس ۴۰۴ برمی‌گرداند.</p>
-        <FormAlert>{deleteJob.error?.message}</FormAlert>
-      </Modal>
+        <p className="muted">لینک عمومی این آگهی دیگر باز نمی‌شود.</p>
+      </ConfirmDialog>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import FormAlert from '@/components/FormAlert/FormAlert'
 import { CLASSIFIED_FIELD_LABELS } from '@/lib/fieldLabels'
 import { buildClassifiedPayload } from '@/lib/domainPayloads'
 import FormField from '@/components/FormField/FormField'
+import AdvancedSection from '@/components/AdvancedSection/AdvancedSection'
 import Modal from '@/components/Modal/Modal'
 import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
@@ -83,6 +84,12 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
   const [publishedAt, setPublishedAt] = useState(toLocalInput(item?.publishedAt ?? null))
   const [expiresAt, setExpiresAt] = useState(toLocalInput(item?.expiresAt ?? null))
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+
+  // بخش «تنظیمات بیشتر» وقتی باز می‌شود که فیلدی داخلش خطا دارد یا آگهی ویرایشی
+  // تاریخ انقضا دارد (نشانی و تاریخ انتشار همیشه پر هستند).
+  const advancedOpen =
+    ['slug', 'publishedAt', 'expiresAt'].some((key) => Boolean(fieldErrors[key])) ||
+    Boolean(item?.expiresAt)
 
   const isEditing = Boolean(item)
   const pending = createClassified.isPending || updateClassified.isPending
@@ -173,7 +180,7 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
       open
       size="lg"
       title={isEditing ? 'ویرایش آگهی متفرقه' : 'آگهی متفرقه جدید'}
-      description="این ردیف همان چیزی است که صفحه /classifieds و صفحه جزئیات آگهی از دیتابیس می‌خوانند."
+      description="فقط فیلدهای ستاره‌دار لازم‌اند؛ بقیه را می‌توانید خالی بگذارید."
       onClose={onClose}
       footer={
         <>
@@ -211,21 +218,6 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
             required
           />
         </div>
-
-        <FormField
-          id="classified-slug"
-          label="نشانی (slug)"
-          value={slug}
-          onChange={(event) => {
-            setSlug(event.target.value.toLowerCase())
-            clearError('slug')
-          }}
-          error={fieldErrors.slug}
-          dir="ltr"
-          maxLength={120}
-          placeholder="auto-generated"
-          hint="خالی بماند، سرور از عنوان می‌سازد؛ باید یکتا باشد."
-        />
 
         <SelectField
           id="classified-category"
@@ -373,35 +365,54 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
           required
         />
 
-        <FormField
-          id="classified-published-at"
-          label="تاریخ انتشار"
-          type="datetime-local"
-          value={publishedAt}
-          onChange={(event) => {
-            setPublishedAt(event.target.value)
-            clearError('publishedAt')
-          }}
-          error={fieldErrors.publishedAt}
-          hint="خالی بماند و وضعیت «منتشرشده» باشد، همین لحظه ثبت می‌شود."
-        />
+        <div className="form-grid--full">
+          <AdvancedSection defaultOpen={advancedOpen}>
+            <FormField
+              id="classified-slug"
+              label="نشانی صفحه (به انگلیسی)"
+              value={slug}
+              onChange={(event) => {
+                setSlug(event.target.value.toLowerCase())
+                clearError('slug')
+              }}
+              error={fieldErrors.slug}
+              dir="ltr"
+              maxLength={120}
+              placeholder="auto-generated"
+              hint="اگر خالی بماند، از روی عنوان خودکار ساخته می‌شود؛ باید یکتا باشد."
+            />
 
-        <FormField
-          id="classified-expires-at"
-          label="تاریخ انقضا"
-          type="datetime-local"
-          value={expiresAt}
-          onChange={(event) => {
-            setExpiresAt(event.target.value)
-            clearError('expiresAt')
-          }}
-          error={fieldErrors.expiresAt}
-          hint="خالی بماند، آگهی بدون انقضا می‌ماند."
-        />
+            <FormField
+              id="classified-published-at"
+              label="تاریخ انتشار"
+              type="datetime-local"
+              value={publishedAt}
+              onChange={(event) => {
+                setPublishedAt(event.target.value)
+                clearError('publishedAt')
+              }}
+              error={fieldErrors.publishedAt}
+              hint="خالی بماند و وضعیت «منتشرشده» باشد، همین لحظه ثبت می‌شود."
+            />
+
+            <FormField
+              id="classified-expires-at"
+              label="تاریخ انقضا"
+              type="datetime-local"
+              value={expiresAt}
+              onChange={(event) => {
+                setExpiresAt(event.target.value)
+                clearError('expiresAt')
+              }}
+              error={fieldErrors.expiresAt}
+              hint="خالی بماند، آگهی بدون انقضا می‌ماند."
+            />
+          </AdvancedSection>
+        </div>
 
         <div className="form-grid--full">
           <p className="field__hint">
-            فقط آگهی‌های «منتشرشده» با تاریخ انتشار گذشته و انقضای نرسیده در /classifieds دیده
+            فقط آگهی‌های «منتشرشده» با تاریخ انتشار گذشته و انقضای نرسیده در سایت دیده
             می‌شوند؛ بقیه وضعیت‌ها در سایت نمایش داده نمی‌شوند.
           </p>
         </div>

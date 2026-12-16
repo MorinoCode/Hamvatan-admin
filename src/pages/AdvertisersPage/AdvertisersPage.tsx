@@ -3,7 +3,9 @@ import { useState } from 'react'
 import AdvertiserFormModal from '@/components/AdvertiserFormModal/AdvertiserFormModal'
 import Badge from '@/components/Badge/Badge'
 import CampaignFormModal from '@/components/CampaignFormModal/CampaignFormModal'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
@@ -18,8 +20,29 @@ import { useListUrlState } from '@/hooks/useListUrlState'
 import type { AdminAdvertiser, AdminCampaign } from '@/types'
 import { formatDate, formatDateTime, formatNumber } from '@/utils/format'
 
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'نام', label: 'نام' },
+  { key: 'تماس', label: 'تماس' },
+  { key: 'کمپین', label: 'کمپین' },
+  { key: 'آگهی', label: 'آگهی' },
+  { key: 'ساخته‌شده', label: 'ساخته‌شده' },
+  { key: 'actions', label: '' },
+]
+
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS_2 = [
+  { key: 'کمپین', label: 'کمپین' },
+  { key: 'آگهی‌دهنده', label: 'آگهی‌دهنده' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'بازه', label: 'بازه' },
+  { key: 'آگهی', label: 'آگهی' },
+  { key: 'بودجه', label: 'بودجه' },
+  { key: 'actions', label: '' },
+]
+
 export default function AdvertisersPage() {
-  useDocumentTitle('آگهی‌دهندگان و کمپین‌ها')
+  useDocumentTitle('مشتری‌ها و کمپین‌ها')
 
   const advertiserPage = useListUrlState('advertiser')
   const campaignPage = useListUrlState('campaign')
@@ -56,8 +79,8 @@ export default function AdvertisersPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="آگهی‌دهندگان و کمپین‌ها"
-        description="هر آگهی زیر یک کمپین و هر کمپین زیر یک آگهی‌دهنده تعریف می‌شود. بازه و وضعیت کمپین، شرط نمایش آگهی در سایت است."
+        title="مشتری‌ها و کمپین‌ها"
+        description="ترتیب کار: اول مشتری (آگهی‌دهنده) را بسازید، بعد برایش یک کمپین (بازهٔ قرارداد) تعریف کنید، و در آخر بنرها را در تب «بنرها» به آن کمپین وصل کنید."
         action={
           <>
             <button type="button" className="btn btn--ghost" onClick={() => openAdvertiserModal(null)}>
@@ -106,66 +129,52 @@ export default function AdvertisersPage() {
         )}
 
         {Boolean(advertiserItems.length) && (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>نام</th>
-                  <th>تماس</th>
-                  <th>کمپین</th>
-                  <th>آگهی</th>
-                  <th>ساخته‌شده</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS}>
                 {advertiserItems.map((advertiser) => (
-                  <tr key={advertiser.id}>
-                    <td className="table__title">{advertiser.name}</td>
-                    <td>
-                      <div className="table__cell-main">
-                        <span className="mono table__meta">{advertiser.contactEmail || '—'}</span>
-                        {safeHttpUrl(advertiser.websiteUrl) && (
-                          <a
-                            className="advertisers__link mono"
-                            href={safeHttpUrl(advertiser.websiteUrl) ?? undefined}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {advertiser.websiteUrl}
-                          </a>
-                        )}
-                      </div>
-                    </td>
-                    <td>{formatNumber(advertiser.campaignCount)}</td>
-                    <td>{formatNumber(advertiser.creativeCount)}</td>
-                    <td className="nowrap table__meta">{formatDate(advertiser.createdAt)}</td>
-                    <td>
-                      <div className="table__actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => openAdvertiserModal(advertiser)}
-                        >
-                          ویرایش
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => {
-                            setAdvertiserFilter(advertiser.id)
-                            openCampaignModal(null)
-                          }}
-                        >
-                          کمپین جدید
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+            <tr key={advertiser.id}>
+              <td className="table__title">{advertiser.name}</td>
+              <td>
+                <div className="table__cell-main">
+                  <span className="mono table__meta">{advertiser.contactEmail || '—'}</span>
+                  {safeHttpUrl(advertiser.websiteUrl) && (
+                    <a
+                      className="advertisers__link mono"
+                      href={safeHttpUrl(advertiser.websiteUrl) ?? undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {advertiser.websiteUrl}
+                    </a>
+                  )}
+                </div>
+              </td>
+              <td>{formatNumber(advertiser.campaignCount)}</td>
+              <td>{formatNumber(advertiser.creativeCount)}</td>
+              <td className="nowrap table__meta">{formatDate(advertiser.createdAt)}</td>
+              <td>
+                <div className="table__actions">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => openAdvertiserModal(advertiser)}
+                  >
+                    ویرایش
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => {
+                      setAdvertiserFilter(advertiser.id)
+                      openCampaignModal(null)
+                    }}
+                  >
+                    کمپین جدید
+                  </button>
+                </div>
+              </td>
+            </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
 
         <Pagination
@@ -194,8 +203,8 @@ export default function AdvertisersPage() {
           </button>
         </div>
 
-        <div className="toolbar">
-          <div className="toolbar__grow">
+        <FilterBar
+        >
             <SelectField
               id="campaign-filter-advertiser"
               label="فیلتر آگهی‌دهنده"
@@ -207,8 +216,7 @@ export default function AdvertisersPage() {
               options={advertiserItems.map((item) => ({ value: item.id, label: item.name }))}
               placeholder="همه آگهی‌دهندگان"
             />
-          </div>
-        </div>
+        </FilterBar>
 
         {campaigns.isPending && <PageLoader label="در حال دریافت کمپین‌ها…" />}
 
@@ -226,73 +234,58 @@ export default function AdvertisersPage() {
         )}
 
         {Boolean(campaignItems.length) && (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>کمپین</th>
-                  <th>آگهی‌دهنده</th>
-                  <th>وضعیت</th>
-                  <th>بازه</th>
-                  <th>آگهی</th>
-                  <th>بودجه</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS_2}>
                 {campaignItems.map((campaign) => (
-                  <tr key={campaign.id}>
-                    <td className="table__title">{campaign.name}</td>
-                    <td>{campaign.advertiserName}</td>
-                    <td>
-                      <Badge tone={CAMPAIGN_STATUS_TONE[campaign.status]}>
-                        {CAMPAIGN_STATUS_LABELS[campaign.status]}
-                      </Badge>
-                    </td>
-                    <td className="campaign-dates">
-                      <span>{formatDateTime(campaign.startsAt)}</span>
-                      <span className="table__meta">تا {formatDateTime(campaign.endsAt)}</span>
-                    </td>
-                    <td className="nowrap">
-                      {formatNumber(campaign.activeCreativeCount)} / {formatNumber(campaign.creativeCount)}
-                    </td>
-                    <td className="nowrap">
-                      {campaign.budgetTotal === null ? '—' : formatNumber(campaign.budgetTotal)}
-                    </td>
-                    <td>
-                      <div className="table__actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => openCampaignModal(campaign)}
-                        >
-                          ویرایش
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => duplicateCampaign.mutate(campaign.id)}
-                          disabled={duplicateCampaign.isPending}
-                        >
-                          کپی
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() =>
-                            extendCampaign.mutate({ id: campaign.id, days: 30, version: campaign.version })
-                          }
-                          disabled={extendCampaign.isPending}
-                        >
-                          +۳۰ روز
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+            <tr key={campaign.id}>
+              <td className="table__title">{campaign.name}</td>
+              <td>{campaign.advertiserName}</td>
+              <td>
+                <Badge tone={CAMPAIGN_STATUS_TONE[campaign.status]}>
+                  {CAMPAIGN_STATUS_LABELS[campaign.status]}
+                </Badge>
+              </td>
+              <td className="campaign-dates">
+                <span>{formatDateTime(campaign.startsAt)}</span>
+                <span className="table__meta">تا {formatDateTime(campaign.endsAt)}</span>
+              </td>
+              <td className="nowrap">
+                {formatNumber(campaign.activeCreativeCount)} / {formatNumber(campaign.creativeCount)}
+              </td>
+              <td className="nowrap">
+                {campaign.budgetTotal === null ? '—' : formatNumber(campaign.budgetTotal)}
+              </td>
+              <td>
+                <div className="table__actions">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => openCampaignModal(campaign)}
+                  >
+                    ویرایش
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => duplicateCampaign.mutate(campaign.id)}
+                    disabled={duplicateCampaign.isPending}
+                  >
+                    کپی
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() =>
+                      extendCampaign.mutate({ id: campaign.id, days: 30, version: campaign.version })
+                    }
+                    disabled={extendCampaign.isPending}
+                  >
+                    +۳۰ روز
+                  </button>
+                </div>
+              </td>
+            </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
 
         <Pagination

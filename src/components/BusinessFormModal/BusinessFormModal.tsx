@@ -3,6 +3,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import { BUSINESS_FIELD_LABELS } from '@/lib/fieldLabels'
 import FormField from '@/components/FormField/FormField'
+import AdvancedSection from '@/components/AdvancedSection/AdvancedSection'
 import Modal from '@/components/Modal/Modal'
 import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
@@ -58,6 +59,12 @@ function BusinessForm({
   const [logoUrl, setLogoUrl] = useState(business?.logoUrl ?? '')
   const [isPublished, setIsPublished] = useState(business?.isPublished ?? false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+
+  // بخش «تنظیمات بیشتر» وقتی باز می‌شود که فیلدی داخلش خطا دارد یا کسب‌وکار
+  // ویرایشی وب‌سایت یا نشانی لوگو دارد (نشانی صفحه همیشه پر است).
+  const advancedOpen =
+    ['slug', 'websiteUrl', 'logoUrl'].some((key) => Boolean(fieldErrors[key])) ||
+    Boolean(business && (business.websiteUrl || business.logoUrl))
   const [logoError, setLogoError] = useState<string | null>(null)
   const [logoNotice, setLogoNotice] = useState<string | null>(null)
 
@@ -183,7 +190,7 @@ function BusinessForm({
       open
       size="lg"
       title={isEditing ? 'ویرایش کسب‌وکار' : 'کسب‌وکار جدید'}
-      description="این پروفایل از دیتابیس خوانده می‌شود و پس از انتشار، بلافاصله در /businesses دیده می‌شود."
+      description="فقط فیلدهای ستاره‌دار لازم‌اند. پروفایل پس از انتشار بلافاصله در سایت دیده می‌شود."
       onClose={onClose}
       footer={
         <>
@@ -215,22 +222,6 @@ function BusinessForm({
           error={fieldErrors.name}
           maxLength={120}
           required
-        />
-
-        <FormField
-          id="business-slug"
-          label="نشانی (slug)"
-          value={slug}
-          onChange={(event) => {
-            setSlugTouched(true)
-            setSlug(event.target.value.toLowerCase())
-            clearError('slug')
-          }}
-          error={fieldErrors.slug}
-          dir="ltr"
-          maxLength={120}
-          placeholder="auto-generated-from-name"
-          hint="از نام ساخته می‌شود و قابل ویرایش است؛ باید یکتا باشد. خالی بماند، سرور می‌سازد."
         />
 
         <SelectField
@@ -281,7 +272,7 @@ function BusinessForm({
         <div className="form-grid--full">
           <TextareaField
             id="business-description"
-            label="متن معرفی (profile copy)"
+            label="متن معرفی"
             value={description}
             onChange={(event) => {
               setDescription(event.target.value)
@@ -324,20 +315,58 @@ function BusinessForm({
         />
 
         <div className="form-grid--full">
-          <FormField
-            id="business-website"
-            label="نشانی وب‌سایت (بک‌لینک)"
-            value={websiteUrl}
-            onChange={(event) => {
-              setWebsiteUrl(event.target.value)
-              clearError('websiteUrl')
-            }}
-            error={fieldErrors.websiteUrl}
-            dir="ltr"
-            maxLength={2048}
-            placeholder="https://business.se"
-            hint="در پروفایل عمومی به‌صورت لینک خروجی (doFollow) نمایش داده می‌شود."
-          />
+          <AdvancedSection defaultOpen={advancedOpen}>
+            <FormField
+              id="business-slug"
+              label="نشانی صفحه (به انگلیسی)"
+              value={slug}
+              onChange={(event) => {
+                setSlugTouched(true)
+                setSlug(event.target.value.toLowerCase())
+                clearError('slug')
+              }}
+              error={fieldErrors.slug}
+              dir="ltr"
+              maxLength={120}
+              placeholder="auto-generated-from-name"
+              hint="از روی نام خودکار ساخته می‌شود و قابل ویرایش است؛ باید یکتا باشد. اگر خالی بماند، خودکار ساخته می‌شود."
+            />
+
+            <div className="form-grid--full">
+              <FormField
+                id="business-website"
+                label="نشانی وب‌سایت"
+                value={websiteUrl}
+                onChange={(event) => {
+                  setWebsiteUrl(event.target.value)
+                  clearError('websiteUrl')
+                }}
+                error={fieldErrors.websiteUrl}
+                dir="ltr"
+                maxLength={2048}
+                placeholder="https://business.se"
+                hint="در پروفایل عمومی به‌صورت پیوند به وب‌سایت شما نمایش داده می‌شود."
+              />
+            </div>
+
+            <div className="form-grid--full">
+              <FormField
+                id="business-logo"
+                label="یا نشانی لوگو"
+                value={logoUrl}
+                onChange={(event) => {
+                  setLogoUrl(event.target.value)
+                  setLogoError(null)
+                  setLogoNotice(null)
+                  clearError('logoUrl')
+                }}
+                error={fieldErrors.logoUrl}
+                dir="ltr"
+                placeholder="https://cdn.example.se/logo.png"
+                hint="آپلود فایل همین مقدار را پر می‌کند؛ نشانی بیرونی هم مجاز است."
+              />
+            </div>
+          </AdvancedSection>
         </div>
 
         <div className="form-grid--full">
@@ -392,24 +421,6 @@ function BusinessForm({
           </div>
         </div>
 
-        <div className="form-grid--full">
-          <FormField
-            id="business-logo"
-            label="یا نشانی لوگو"
-            value={logoUrl}
-            onChange={(event) => {
-              setLogoUrl(event.target.value)
-              setLogoError(null)
-              setLogoNotice(null)
-              clearError('logoUrl')
-            }}
-            error={fieldErrors.logoUrl}
-            dir="ltr"
-            placeholder="https://cdn.example.se/logo.png"
-            hint="آپلود فایل همین مقدار را پر می‌کند؛ نشانی بیرونی هم مجاز است."
-          />
-        </div>
-
         <div className="field form-grid--full">
           <span className="field__label">وضعیت انتشار</span>
           <label className="checkbox">
@@ -418,7 +429,7 @@ function BusinessForm({
               checked={isPublished}
               onChange={(event) => setIsPublished(event.target.checked)}
             />
-            <span>در فهرست عمومی /businesses نمایش داده شود</span>
+            <span>در فهرست کسب‌وکارهای سایت نمایش داده شود</span>
           </label>
           <p className="field__hint">
             پیش‌نویس در سایت دیده نمی‌شود و پروفایل عمومی آن ۴۰۴ برمی‌گرداند.

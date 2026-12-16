@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'rea
 import FormAlert from '@/components/FormAlert/FormAlert'
 import { AD_FIELD_LABELS } from '@/lib/fieldLabels'
 import FormField from '@/components/FormField/FormField'
+import AdvancedSection from '@/components/AdvancedSection/AdvancedSection'
 import Modal from '@/components/Modal/Modal'
 import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
@@ -67,6 +68,13 @@ function AdForm({ ad, advertisers, campaigns, placements, onClose }: Omit<AdForm
   const [placementCodes, setPlacementCodes] = useState<string[]>(ad?.placements ?? [])
   const [queue, setQueue] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+
+  // بخش «تنظیمات بیشتر» وقتی باز می‌شود که فیلدی داخلش خطا دارد یا آگهی ویرایشی
+  // اسپانسر، متن دکمه، تصویر با ابعاد یا اولویت غیرصفر دارد.
+  const advancedOpen =
+    ['priority', 'sponsor', 'ctaLabel', 'imageUrl', 'imageWidth', 'imageHeight'].some((key) =>
+      Boolean(fieldErrors[key]),
+    ) || Boolean(ad && (ad.sponsor || ad.ctaLabel || ad.imageUrl || ad.priority))
   const [imageUploadError, setImageUploadError] = useState<string | null>(null)
   const [imageNotice, setImageNotice] = useState<string | null>(null)
 
@@ -218,7 +226,7 @@ function AdForm({ ad, advertisers, campaigns, placements, onClose }: Omit<AdForm
       open
       size="lg"
       title={isEditing ? 'ویرایش آگهی' : 'آگهی جدید'}
-      description="همین آگهی از دیتابیس سایت خوانده می‌شود؛ بعد از ذخیره، همه جایگاه‌های انتخاب‌شده به‌روز می‌شوند."
+      description="بعد از ذخیره، بنر حداکثر حدود یک دقیقه بعد در همهٔ جایگاه‌های انتخاب‌شده دیده می‌شود."
       onClose={onClose}
       footer={
         <>
@@ -281,16 +289,6 @@ function AdForm({ ad, advertisers, campaigns, placements, onClose }: Omit<AdForm
         />
 
         <FormField
-          id="ad-priority"
-          label="اولویت"
-          type="number"
-          value={priority}
-          onChange={(event) => setPriority(event.target.value)}
-          error={fieldErrors.priority}
-          hint="عدد بزرگ‌تر زودتر نمایش داده می‌شود."
-        />
-
-        <FormField
           id="ad-title"
           label="عنوان"
           value={title}
@@ -298,16 +296,6 @@ function AdForm({ ad, advertisers, campaigns, placements, onClose }: Omit<AdForm
           error={fieldErrors.title}
           maxLength={200}
           hint="اختیاری؛ اگر خالی بماند تصویر یا نام اسپانسر نمایش داده می‌شود."
-        />
-
-        <FormField
-          id="ad-sponsor"
-          label="نام نمایشی اسپانسر"
-          value={sponsor}
-          onChange={(event) => setSponsor(event.target.value)}
-          error={fieldErrors.sponsor}
-          maxLength={120}
-          hint="در کارت و لینک، کنار برچسب «تبلیغ» نشان داده می‌شود."
         />
 
         <div className="form-grid--full">
@@ -396,57 +384,85 @@ function AdForm({ ad, advertisers, campaigns, placements, onClose }: Omit<AdForm
                 </div>
               </div>
             </div>
-
-            <div className="form-grid--full">
-              <FormField
-                id="ad-image"
-                label="یا نشانی تصویر"
-                value={imageUrl}
-                onChange={(event) => {
-                  setImageUrl(event.target.value)
-                  setImageNotice(null)
-                  setImageUploadError(null)
-                  clearImageFieldErrors()
-                }}
-                error={fieldErrors.imageUrl}
-                dir="ltr"
-                placeholder="https://cdn.example.se/banner.jpg"
-                hint="اختیاری؛ آپلود فایل همین مقدار را پر می‌کند. بدون تصویر هم تبلیغ منتشر می‌شود."
-              />
-            </div>
-
-            <FormField
-              id="ad-image-width"
-              label="عرض تصویر (px)"
-              type="number"
-              value={imageWidth}
-              onChange={(event) => setImageWidth(event.target.value)}
-              error={fieldErrors.imageWidth}
-              min={1}
-              hint="با آپلود فایل خودکار پر می‌شود."
-            />
-
-            <FormField
-              id="ad-image-height"
-              label="ارتفاع تصویر (px)"
-              type="number"
-              value={imageHeight}
-              onChange={(event) => setImageHeight(event.target.value)}
-              error={fieldErrors.imageHeight}
-              min={1}
-            />
           </>
         )}
 
-        <FormField
-          id="ad-cta"
-          label="متن دکمه (اختیاری)"
-          value={ctaLabel}
-          onChange={(event) => setCtaLabel(event.target.value)}
-          error={fieldErrors.ctaLabel}
-          maxLength={40}
-          placeholder="اطلاعات بیشتر"
-        />
+        <div className="form-grid--full">
+          <AdvancedSection defaultOpen={advancedOpen}>
+            <FormField
+              id="ad-priority"
+              label="اولویت"
+              type="number"
+              value={priority}
+              onChange={(event) => setPriority(event.target.value)}
+              error={fieldErrors.priority}
+              hint="عدد بزرگ‌تر زودتر نمایش داده می‌شود."
+            />
+
+            <FormField
+              id="ad-sponsor"
+              label="نام نمایشی اسپانسر"
+              value={sponsor}
+              onChange={(event) => setSponsor(event.target.value)}
+              error={fieldErrors.sponsor}
+              maxLength={120}
+              hint="در کارت و لینک، کنار برچسب «تبلیغ» نشان داده می‌شود."
+            />
+
+            <FormField
+              id="ad-cta"
+              label="متن دکمه (اختیاری)"
+              value={ctaLabel}
+              onChange={(event) => setCtaLabel(event.target.value)}
+              error={fieldErrors.ctaLabel}
+              maxLength={40}
+              placeholder="اطلاعات بیشتر"
+            />
+
+            {showImage && (
+              <>
+                        <div className="form-grid--full">
+                          <FormField
+                            id="ad-image"
+                            label="یا نشانی تصویر"
+                            value={imageUrl}
+                            onChange={(event) => {
+                              setImageUrl(event.target.value)
+                              setImageNotice(null)
+                              setImageUploadError(null)
+                              clearImageFieldErrors()
+                            }}
+                            error={fieldErrors.imageUrl}
+                            dir="ltr"
+                            placeholder="https://cdn.example.se/banner.jpg"
+                            hint="اختیاری؛ آپلود فایل همین مقدار را پر می‌کند. بدون تصویر هم تبلیغ منتشر می‌شود."
+                          />
+                        </div>
+
+                        <FormField
+                          id="ad-image-width"
+                          label="عرض تصویر (px)"
+                          type="number"
+                          value={imageWidth}
+                          onChange={(event) => setImageWidth(event.target.value)}
+                          error={fieldErrors.imageWidth}
+                          min={1}
+                          hint="با آپلود فایل خودکار پر می‌شود."
+                        />
+
+                        <FormField
+                          id="ad-image-height"
+                          label="ارتفاع تصویر (px)"
+                          type="number"
+                          value={imageHeight}
+                          onChange={(event) => setImageHeight(event.target.value)}
+                          error={fieldErrors.imageHeight}
+                          min={1}
+                        />
+              </>
+            )}
+          </AdvancedSection>
+        </div>
 
         <div className="field">
           <span className="field__label">انتشار</span>

@@ -44,6 +44,10 @@ import type {
   AdminNewsList,
   AdminNewsOptions,
   AdminNewsPayload,
+  CreatedIngestClient,
+  IngestClient,
+  IngestClientList,
+  IngestClientPatch,
   AdminAdvertiserList,
   AdminAuditCursorPage,
   AdminCampaign,
@@ -512,6 +516,28 @@ export function updateNews(
 
 export function deleteNews(id: AdminNews['id']): Promise<{ ok: boolean }> {
   return apiClient.delete<{ ok: boolean }>(`/admin/news/${encodeURIComponent(id)}`)
+}
+
+/** صف بازبینی: انتشار خبر ابزار خودکار. */
+export function approveNews(id: AdminNews['id']): Promise<AdminNews> {
+  return apiClient.post<AdminNews>(`/admin/news/${encodeURIComponent(id)}/approve`)
+}
+
+/** صف بازبینی: رد خبر با دلیل (ابزار فرستنده همین دلیل را می‌بیند). */
+export function rejectNews(id: AdminNews['id'], reason: string): Promise<AdminNews> {
+  return apiClient.post<AdminNews>(`/admin/news/${encodeURIComponent(id)}/reject`, { reason })
+}
+
+export function fetchIngestClients(): Promise<IngestClientList> {
+  return apiClient.get<IngestClientList>('/admin/ingest-clients')
+}
+
+export function createIngestClient(payload: { name: string; autoPublish: boolean }): Promise<CreatedIngestClient> {
+  return apiClient.post<CreatedIngestClient>('/admin/ingest-clients', payload)
+}
+
+export function updateIngestClient(id: IngestClient['id'], patch: IngestClientPatch): Promise<IngestClient> {
+  return apiClient.patch<IngestClient>(`/admin/ingest-clients/${encodeURIComponent(id)}`, patch)
 }
 
 // ---------- آگهی‌های کاری ----------

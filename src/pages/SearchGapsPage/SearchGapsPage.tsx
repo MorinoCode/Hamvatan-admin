@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DataTable from '@/components/DataTable/DataTable'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
@@ -12,8 +13,28 @@ import { formatDateTime, formatNumber, formatPercent } from '@/utils/format'
 // هیچ کنترلی برای حذف/ویرایش این‌جا نیست: آمار فقط خواندنی است و از مسیر
 // عمومی ثبت می‌شود. ارزش صفحه این است که نشان دهد کاربر چه چیزی را جست‌وجو
 // کرده و پیدا نکرده تا محتوا/دسته/مترادف اضافه شود.
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'دامنه', label: 'دامنه' },
+  { key: 'جست‌وجو', label: 'جست‌وجو' },
+  { key: 'بینتیجه', label: 'بینتیجه' },
+  { key: 'نرخ', label: 'نرخ' },
+  { key: 'عبارت یکتا', label: 'عبارت یکتا' },
+]
+
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS_2 = [
+  { key: 'عبارت', label: 'عبارت' },
+  { key: 'دامنه', label: 'دامنه' },
+  { key: 'دسته', label: 'دسته' },
+  { key: 'جست‌وجو', label: 'جست‌وجو' },
+  { key: 'بینتیجه', label: 'بینتیجه' },
+  { key: 'نرخ', label: 'نرخ' },
+  { key: 'آخرین بار', label: 'آخرین بار' },
+]
+
 export default function SearchGapsPage() {
-  useDocumentTitle('کیفیت جست‌وجو')
+  useDocumentTitle('جست‌وجوهای بی‌نتیجه')
   const [scope, setScope] = useState<SearchScope | ''>('')
   const [days, setDays] = useState<number>(7)
   const report = useSearchGaps({ scope, days })
@@ -22,8 +43,8 @@ export default function SearchGapsPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="کیفیت جست‌وجو"
-        description="عبارت‌هایی که در اخبار، آگهی‌های کاری، آگهی‌های متفرقه و کسب‌وکارها جست‌وجو شده‌اند و نتیجه‌ای نداشته‌اند. فقط صفحهٔ اول هر جست‌وجو شمرده می‌شود؛ نه IP و نه شناسهٔ کاربری ذخیره نمی‌شود."
+        title="جست‌وجوهای بی‌نتیجه"
+        description="چیزهایی که کاربران در سایت جست‌وجو کرده‌اند و پیدا نکرده‌اند. از این فهرست بفهمید چه خبر، آگهی یا کسب‌وکاری کم است. اطلاعات شخصی جست‌وجوکننده ذخیره نمی‌شود."
       />
 
       <div className="panel toolbar">
@@ -81,30 +102,17 @@ export default function SearchGapsPage() {
                 {data.days} روز گذشته · {searchScopeLabel(data.scope)}
               </p>
             </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>دامنه</th>
-                    <th>جست‌وجو</th>
-                    <th>بینتیجه</th>
-                    <th>نرخ</th>
-                    <th>عبارت یکتا</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <DataTable columns={TABLE_COLUMNS}>
                   {data.scopes.map((row) => (
-                    <tr key={row.scope}>
-                      <td>{searchScopeLabel(row.scope)}</td>
-                      <td>{formatNumber(row.searches)}</td>
-                      <td>{formatNumber(row.zeroResults)}</td>
-                      <td>{formatPercent(row.zeroRate)}</td>
-                      <td>{formatNumber(row.terms)}</td>
-                    </tr>
+              <tr key={row.scope}>
+                <td>{searchScopeLabel(row.scope)}</td>
+                <td>{formatNumber(row.searches)}</td>
+                <td>{formatNumber(row.zeroResults)}</td>
+                <td>{formatPercent(row.zeroRate)}</td>
+                <td>{formatNumber(row.terms)}</td>
+              </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+            </DataTable>
           </section>
 
           <section className="panel">
@@ -120,34 +128,19 @@ export default function SearchGapsPage() {
                 نتیجه داشته.
               </p>
             ) : (
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>عبارت</th>
-                      <th>دامنه</th>
-                      <th>دسته</th>
-                      <th>جست‌وجو</th>
-                      <th>بینتیجه</th>
-                      <th>نرخ</th>
-                      <th>آخرین بار</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <DataTable columns={TABLE_COLUMNS_2}>
                     {data.items.map((row) => (
-                      <tr key={`${row.scope}:${row.category ?? ''}:${row.term}`}>
-                        <td dir="auto">{row.term}</td>
-                        <td>{searchScopeLabel(row.scope)}</td>
-                        <td>{row.category ?? 'همهٔ دسته‌ها'}</td>
-                        <td>{formatNumber(row.searches)}</td>
-                        <td>{formatNumber(row.zeroResults)}</td>
-                        <td>{formatPercent(row.zeroRate)}</td>
-                        <td>{formatDateTime(row.lastSeenAt)}</td>
-                      </tr>
+                <tr key={`${row.scope}:${row.category ?? ''}:${row.term}`}>
+                  <td dir="auto">{row.term}</td>
+                  <td>{searchScopeLabel(row.scope)}</td>
+                  <td>{row.category ?? 'همهٔ دسته‌ها'}</td>
+                  <td>{formatNumber(row.searches)}</td>
+                  <td>{formatNumber(row.zeroResults)}</td>
+                  <td>{formatPercent(row.zeroRate)}</td>
+                  <td>{formatDateTime(row.lastSeenAt)}</td>
+                </tr>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+              </DataTable>
             )}
           </section>
         </>

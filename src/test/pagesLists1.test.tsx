@@ -257,7 +257,7 @@ describe('JobsPage', () => {
     unmount()
     mocks.useJobOptions.mockReturnValue({ isPending: false, isError: false, data: { categories: [] } })
     renderPage()
-    expect(screen.getByText(/هیچ دسته شغلی فعالی نیست/)).toBeInTheDocument()
+    expect(screen.getByText(/هیچ دستهٔ شغلی تعریف نشده/)).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'آگهی کاری جدید' }).every((button) => button.hasAttribute('disabled'))).toBe(true)
   })
 
@@ -327,7 +327,7 @@ describe('JobsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'حذف قطعی' }))
     expect(deleteMutate).toHaveBeenCalledWith('j1', expect.objectContaining({ onSuccess: expect.any(Function) }))
     act(() => (deleteMutate.mock.calls[0][1] as { onSuccess: () => void }).onSuccess())
-    expect(screen.queryByText(/از دیتابیس حذف می‌شود/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/برای همیشه حذف می‌شود/)).not.toBeInTheDocument()
   })
 })
 
@@ -384,7 +384,7 @@ describe('OutboxPage', () => {
       },
     })
     renderPage()
-    expect(screen.getAllByText(/transport فعلی «log»/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/آزمایشی \(«log»\)/).length).toBeGreaterThan(0)
     expect(screen.getByText(/کمتر از یک دقیقه/)).toBeInTheDocument()
     expect(screen.getByText(/۱ روز/)).toBeInTheDocument()
     expect(screen.getByText('unknown')).toBeInTheDocument()
@@ -397,7 +397,7 @@ describe('OutboxPage', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'ارسال دوباره' }))
     expect(screen.getByText(/آخرین خطا: خطا/)).toBeInTheDocument()
-    expect(screen.getAllByText(/transport فعلی «log»/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/آزمایشی \(«log»\)/).length).toBeGreaterThan(0)
     fireEvent.click(screen.getAllByRole('button', { name: 'ارسال دوباره' }).at(-1)!)
     expect(retryMutate).toHaveBeenCalledWith('o1', expect.objectContaining({ onSuccess: expect.any(Function) }))
     const onSuccess = retryMutate.mock.calls[0][1] as { onSuccess: (result: unknown) => void }
@@ -418,9 +418,9 @@ describe('OutboxPage', () => {
       data: { ...outboxData, delivery: { transport: 'resend', maxAttempts: 5 } },
     })
     renderPage()
-    expect(screen.queryByText(/transport فعلی/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/حالت آزمایشی/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'ارسال دوباره' }))
-    expect(screen.queryByText(/transport فعلی «log»/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/آزمایشی \(«log»\)/)).not.toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: 'ارسال دوباره' }).at(-1)!)
     fireEvent.click(screen.getAllByRole('button', { name: 'ارسال دوباره' }).at(-1)!)
     const onSuccess = retryMutate.mock.calls[0][1] as { onSuccess: (result: unknown) => void }

@@ -51,7 +51,7 @@
 .sidebar__nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .sidebar__link {
@@ -63,6 +63,17 @@
   border: 1px solid transparent;
   border-inline-start: 3px solid transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sidebar__link--muted .sidebar__link-label {
+  color: #c3d3e2;
+  font-weight: 500;
+}
+
+.sidebar__divider {
+  height: 1px;
+  margin: var(--space-3) var(--space-2);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .sidebar__link:hover {
@@ -78,7 +89,7 @@
 
 .sidebar__link-label {
   color: #eef4fa;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
@@ -109,12 +120,6 @@
   color: var(--accent-500);
 }
 
-.sidebar__note {
-  color: #7e97ad;
-  font-size: 0.72rem;
-  line-height: 1.7;
-}
-
 @media (max-width: 960px) {
   .sidebar {
     width: 100%;
@@ -122,24 +127,45 @@
     gap: var(--space-3);
   }
 
+  /* موبایل: بخش‌ها یک ردیف افقی قابل اسکرول‌اند، نه یک ستون بلند. */
   .sidebar__nav {
     flex-direction: row;
+    gap: 6px;
     overflow-x: auto;
-    padding-bottom: 2px;
+    scrollbar-width: none;
   }
 
   .sidebar__link {
-    min-width: max-content;
+    flex-shrink: 0;
     min-height: 40px;
     justify-content: center;
     padding: 7px 12px;
   }
 
-  .sidebar__link-description {
-    display: none;
-  }
-
+  .sidebar__link-description,
+  .sidebar__divider,
   .sidebar__foot {
     display: none;
   }
+}
+
+.sidebar__link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* عدد کارهای منتظر رسیدگی؛ زرد تا در منوی تیره دیده شود. */
+.sidebar__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-500);
+  color: var(--brand-900);
+  font-size: 0.72rem;
+  font-weight: 800;
 }

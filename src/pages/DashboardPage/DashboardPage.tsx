@@ -1,19 +1,34 @@
 import './DashboardPage.css'
 import { Link } from 'react-router-dom'
+import AttentionPanel from '@/components/AttentionPanel/AttentionPanel'
 import Badge from '@/components/Badge/Badge'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import FormAlert from '@/components/FormAlert/FormAlert'
+import GettingStarted from '@/components/GettingStarted/GettingStarted'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import StatCard from '@/components/StatCard/StatCard'
+import { canOpenRoute } from '@/config/access'
 import { ROUTES } from '@/config/routes'
+import { useAuth } from '@/hooks/useAuth'
 import { useDashboard } from '@/hooks/useDashboard'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatNumber, formatPercent } from '@/utils/format'
 
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'جایگاه', label: 'جایگاه' },
+  { key: 'کد', label: 'کد' },
+  { key: 'در حال نمایش', label: 'در حال نمایش' },
+  { key: 'سقف', label: 'سقف' },
+  { key: 'وضعیت', label: 'وضعیت' },
+]
+
 export default function DashboardPage() {
   useDocumentTitle('داشبورد')
 
+  const { user } = useAuth()
   const dashboard = useDashboard()
   const stats = dashboard.data
   // نسبت پوشش ترجمه؛ با صفر خبر، تقسیم بر صفر نمی‌کنیم.
@@ -24,12 +39,7 @@ export default function DashboardPage() {
     <div className="stack">
       <PageHeader
         title="داشبورد"
-        description="نمای کلی محتوا، کمپین‌ها و عملکرد تبلیغات. همه اعداد مستقیم از دیتابیس سایت می‌آیند."
-        action={
-          <Link className="btn btn--primary" to={ROUTES.ads}>
-            مدیریت تبلیغات
-          </Link>
-        }
+        description="اول ببینید چه کاری منتظر شماست، بعد وضعیت کلی سایت را."
       />
 
       {dashboard.isPending && <PageLoader label="در حال دریافت آمار…" />}
@@ -40,6 +50,15 @@ export default function DashboardPage() {
 
       {stats && (
         <>
+          {stats.attention && (
+            <AttentionPanel
+              counts={stats.attention}
+              canOpen={(to) => canOpenRoute(user?.role, to)}
+            />
+          )}
+
+          <GettingStarted canOpen={(to) => canOpenRoute(user?.role, to)} />
+
           <section className="stat-grid" aria-label="آمار کلی">
             <StatCard
               label="خبر منتشرشده"
@@ -72,10 +91,8 @@ export default function DashboardPage() {
                 <h2 className="panel__title">پوشش نسخهٔ سوئدی خبر</h2>
                 <p className="panel__hint">
                   {formatNumber(stats.counts.newsSwedish)} از{' '}
-                  {formatNumber(stats.counts.news)} خبر منتشرشده هر دو فیلد سوئدی (تیتر و
-                  خلاصه) را دارد — {formatPercent(coverage)}. خبر بدون ترجمهٔ کامل هیچ نشانی
-                  /sv، هیچ hreflang=sv و هیچ ورودی دوم در نقشهٔ سایت ندارد؛ پس هر خبر ترجمه‌شده
-                  یک صفحهٔ ایندکس‌شدنی تازه برای کاربران سوئد است.
+                  {formatNumber(stats.counts.news)} خبر ترجمهٔ سوئدی کامل (تیتر و خلاصه) دارد —{' '}
+                  {formatPercent(coverage)}. هر خبر ترجمه‌شده در گوگل سوئد هم دیده می‌شود.
                 </p>
               </div>
               <Link className="btn btn--ghost btn--sm" to={`${ROUTES.news}?swedish=no`}>
@@ -89,7 +106,7 @@ export default function DashboardPage() {
               <div>
                 <h2 className="panel__title">جایگاه‌های تبلیغ</h2>
                 <p className="panel__hint">
-                  هر جایگاه مشخص می‌کند در کدام بخش سایت چند تبلیغ دیده شود.
+                  جاهایی از سایت که تبلیغ نشان می‌دهند و چند تبلیغ در هر کدام فعال است.
                 </p>
               </div>
               <Link className="btn btn--ghost btn--sm" to={ROUTES.placements}>
@@ -97,53 +114,40 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>جایگاه</th>
-                    <th>کد</th>
-                    <th>در حال نمایش</th>
-                    <th>سقف</th>
-                    <th>وضعیت</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <DataTable columns={TABLE_COLUMNS}>
                   {stats.placements.map((placement) => (
-                    <tr key={placement.code}>
-                      <td className="table__title">{placement.label}</td>
-                      <td className="mono table__meta">{placement.code}</td>
-                      <td>{formatNumber(placement.liveAds)}</td>
-                      <td>{formatNumber(placement.maxItems)}</td>
-                      <td>
-                        {placement.isActive ? (
-                          <Badge tone="success">فعال</Badge>
-                        ) : (
-                          <Badge tone="muted">غیرفعال</Badge>
-                        )}
-                      </td>
-                    </tr>
+              <tr key={placement.code}>
+                <td className="table__title">{placement.label}</td>
+                <td className="mono table__meta">{placement.code}</td>
+                <td>{formatNumber(placement.liveAds)}</td>
+                <td>{formatNumber(placement.maxItems)}</td>
+                <td>
+                  {placement.isActive ? (
+                    <Badge tone="success">فعال</Badge>
+                  ) : (
+                    <Badge tone="muted">غیرفعال</Badge>
+                  )}
+                </td>
+              </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+            </DataTable>
           </section>
 
           <section className="dashboard-note">
-            <h2>تغییرات چطور به سایت می‌رسد؟</h2>
+            <h2>تغییرات کی در سایت دیده می‌شود؟</h2>
             <p>
-              همه جایگاه‌های سایت (مثل <span className="mono">home-hero</span> و{' '}
-              <span className="mono">news-bottom</span>) آگهی خود را از{' '}
-              <span className="mono">GET /api/ads</span> می‌گیرند؛ هیچ آگهی‌ای در کد سایت
-              هاردکد نیست. با ذخیره در این پنل، پاسخ API حداکثر ۱۵ ثانیه بعد تازه می‌شود و
-              سایت هم هر ۶۰ ثانیه دوباره دریافت می‌کند؛ نیازی به استقرار دوباره نیست.
+              هر چیزی که در این پنل ذخیره کنید حداکثر حدود یک دقیقه بعد در سایت دیده می‌شود؛
+              کار دیگری لازم نیست.
             </p>
           </section>
         </>
       )}
 
       {stats && stats.placements.length === 0 && (
-        <EmptyState title="جایگاهی ثبت نشده" description="db/seed.sql را اجرا کنید." />
+        <EmptyState
+          title="هنوز جایگاه تبلیغی تعریف نشده"
+          description="جایگاه‌ها جاهایی از سایت‌اند که تبلیغ نشان می‌دهند و هنگام راه‌اندازی سایت ساخته می‌شوند. اگر این پیام را می‌بینید، به پشتیبان فنی خبر دهید."
+        />
       )}
     </div>
   )

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Badge from '@/components/Badge/Badge'
+import DataTable from '@/components/DataTable/DataTable'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
 import PageHeader from '@/components/PageHeader/PageHeader'
@@ -27,6 +28,16 @@ const ROLE_LABELS = {
   member: 'عضو',
 }
 const STATUS_LABELS = { active: 'فعال', suspended: 'تعلیق‌شده' }
+
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'عضو', label: 'عضو' },
+  { key: 'نقش', label: 'نقش' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'بار کاری', label: 'بار کاری' },
+  { key: 'ورود دومرحله‌ای', label: 'ورود دومرحله‌ای' },
+  { key: 'آخرین ورود', label: 'آخرین ورود' },
+]
 
 export default function TeamPage() {
   useDocumentTitle('تیم و امنیت')
@@ -95,89 +106,75 @@ export default function TeamPage() {
 
       {team.data && (
         <div className="panel">
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>عضو</th>
-                  <th>نقش</th>
-                  <th>وضعیت</th>
-                  <th>بار کاری</th>
-                  <th>ورود دومرحله‌ای</th>
-                  <th>آخرین ورود</th>
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS}>
                 {team.data.items.map((member) => {
-                  const isSelf = member.id === currentUser.data?.id
-                  return (
-                    <tr key={member.id}>
-                      <td>
-                        <div className="table__cell-main">
-                          <span className="table__title">{member.displayName}</span>
-                          <span className="table__meta" dir="ltr">{member.email}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <SelectField
-                          id={`team-role-${member.id}`}
-                          label=""
-                          ariaLabel={`نقش ${member.displayName || member.email}`}
-                          value={member.role}
-                          disabled={isSelf}
-                          onChange={(event) =>
-                            applyChange({
-                              id: member.id,
-                              payload: { role: event.target.value, version: member.version },
-                            })
-                          }
-                          options={[
-                            { value: 'admin', label: ROLE_LABELS.admin },
-                            { value: 'moderator', label: ROLE_LABELS.moderator },
-                            { value: 'finance', label: ROLE_LABELS.finance },
-                            { value: 'member', label: ROLE_LABELS.member },
-                          ]}
-                        />
-                      </td>
-                      <td>
-                        <SelectField
-                          id={`team-status-${member.id}`}
-                          label=""
-                          ariaLabel={`وضعیت ${member.displayName || member.email}`}
-                          value={member.status}
-                          disabled={isSelf}
-                          onChange={(event) =>
-                            applyChange({
-                              id: member.id,
-                              payload: { status: event.target.value, version: member.version },
-                            })
-                          }
-                          options={[
-                            { value: 'active', label: STATUS_LABELS.active },
-                            { value: 'suspended', label: STATUS_LABELS.suspended },
-                          ]}
-                        />
-                      </td>
-                      <td>
-                        <div className="table__cell-main">
-                          <span>
-                            {formatNumber(member.openAssigned)} از {formatNumber(member.assignmentCapacity)}
-                          </span>
-                          {member.atCapacity && <Badge tone="warning">ظرفیت پر</Badge>}
-                        </div>
-                      </td>
-                      <td>
-                        <Badge tone={member.twoFactorEnabled ? 'success' : 'warning'}>
-                          {member.twoFactorEnabled ? 'فعال' : 'غیرفعال'}
-                        </Badge>
-                      </td>
-                      <td className="muted">{formatDateTime(member.lastLoginAt)}</td>
-                    </tr>
-                  )
+            const isSelf = member.id === currentUser.data?.id
+            return (
+              <tr key={member.id}>
+                <td>
+                  <div className="table__cell-main">
+                    <span className="table__title">{member.displayName}</span>
+                    <span className="table__meta" dir="ltr">{member.email}</span>
+                  </div>
+                </td>
+                <td>
+                  <SelectField
+                    id={`team-role-${member.id}`}
+                    label=""
+                    ariaLabel={`نقش ${member.displayName || member.email}`}
+                    value={member.role}
+                    disabled={isSelf}
+                    onChange={(event) =>
+                      applyChange({
+                        id: member.id,
+                        payload: { role: event.target.value, version: member.version },
+                      })
+                    }
+                    options={[
+                      { value: 'admin', label: ROLE_LABELS.admin },
+                      { value: 'moderator', label: ROLE_LABELS.moderator },
+                      { value: 'finance', label: ROLE_LABELS.finance },
+                      { value: 'member', label: ROLE_LABELS.member },
+                    ]}
+                  />
+                </td>
+                <td>
+                  <SelectField
+                    id={`team-status-${member.id}`}
+                    label=""
+                    ariaLabel={`وضعیت ${member.displayName || member.email}`}
+                    value={member.status}
+                    disabled={isSelf}
+                    onChange={(event) =>
+                      applyChange({
+                        id: member.id,
+                        payload: { status: event.target.value, version: member.version },
+                      })
+                    }
+                    options={[
+                      { value: 'active', label: STATUS_LABELS.active },
+                      { value: 'suspended', label: STATUS_LABELS.suspended },
+                    ]}
+                  />
+                </td>
+                <td>
+                  <div className="table__cell-main">
+                    <span>
+                      {formatNumber(member.openAssigned)} از {formatNumber(member.assignmentCapacity)}
+                    </span>
+                    {member.atCapacity && <Badge tone="warning">ظرفیت پر</Badge>}
+                  </div>
+                </td>
+                <td>
+                  <Badge tone={member.twoFactorEnabled ? 'success' : 'warning'}>
+                    {member.twoFactorEnabled ? 'فعال' : 'غیرفعال'}
+                  </Badge>
+                </td>
+                <td className="muted">{formatDateTime(member.lastLoginAt)}</td>
+              </tr>
+            )
                 })}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
 
           <Pagination
             offset={teamPage.offset}

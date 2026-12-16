@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  approveNews,
   createNews,
   deleteNews,
+  rejectNews,
   fetchAdminNews,
   fetchNewsOptions,
   updateNews,
@@ -58,6 +60,26 @@ export function useDeleteNews() {
 
   return useMutation({
     mutationFn: (id: AdminNews['id']) => deleteNews(id),
+    onSuccess: invalidate,
+  })
+}
+
+/** صف بازبینی: تأیید و انتشار خبر ابزار خودکار. */
+export function useApproveNews() {
+  const invalidate = useInvalidateAdminData()
+
+  return useMutation({
+    mutationFn: (id: AdminNews['id']) => approveNews(id),
+    onSuccess: invalidate,
+  })
+}
+
+/** صف بازبینی: رد خبر با دلیل. */
+export function useRejectNews() {
+  const invalidate = useInvalidateAdminData()
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: AdminNews['id']; reason: string }) => rejectNews(id, reason),
     onSuccess: invalidate,
   })
 }

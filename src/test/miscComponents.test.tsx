@@ -378,11 +378,25 @@ describe('PlacementCalendar', () => {
         { code: 'home-hero', label: 'پایین', maxItems: 1, bars: [] },
       ],
     }
-    render(<PlacementCalendar data={data} loading={false} />)
+    const { unmount } = render(<PlacementCalendar data={data} loading={false} />)
     expect(screen.getByText('بالا')).toBeInTheDocument()
-    expect(screen.getByText('خالی')).toBeInTheDocument()
+    // ردیف بی‌کمپین پیش‌فرض جمع است.
+    expect(screen.queryByText('پایین')).not.toBeInTheDocument()
     expect(screen.getByText('کمپین')).toBeInTheDocument()
-    expect(document.querySelectorAll('.placement-calendar__tick').length).toBe(4)
+    expect(document.querySelectorAll('.placement-calendar__tick').length).toBe(2)
+    fireEvent.click(screen.getByRole('button', { name: 'نمایش ۱ جایگاه بدون کمپین' }))
+    expect(screen.getByText('پایین')).toBeInTheDocument()
+    expect(screen.getByText('خالی')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'فقط جایگاه‌های دارای کمپین را نشان بده' }))
+    expect(screen.queryByText('پایین')).not.toBeInTheDocument()
+    unmount()
+
+    // هیچ کمپینی نیست: پیام ساده، بدون محور.
+    render(<PlacementCalendar data={{ ...data, placements: [data.placements[1]] }} loading={false} />)
+    expect(screen.getByText(/هیچ کمپینی در هیچ جایگاهی رزرو نشده/)).toBeInTheDocument()
+    expect(document.querySelector('.placement-calendar__axis')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'نمایش ۱ جایگاه بدون کمپین' }))
+    expect(document.querySelector('.placement-calendar__axis')).not.toBeNull()
   })
 })
 

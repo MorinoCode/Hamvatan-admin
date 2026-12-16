@@ -3,6 +3,7 @@ import FormAlert from '@/components/FormAlert/FormAlert'
 import { JOB_FIELD_LABELS } from '@/lib/fieldLabels'
 import { buildJobPayload } from '@/lib/domainPayloads'
 import FormField from '@/components/FormField/FormField'
+import AdvancedSection from '@/components/AdvancedSection/AdvancedSection'
 import Modal from '@/components/Modal/Modal'
 import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
@@ -100,6 +101,12 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
   const [publishedAt, setPublishedAt] = useState(toLocalInput(item?.publishedAt ?? null))
   const [expiresAt, setExpiresAt] = useState(toLocalInput(item?.expiresAt ?? null))
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+
+  // بخش «تنظیمات بیشتر» وقتی باز می‌شود که فیلدی داخلش خطا دارد یا آگهی ویرایشی
+  // تاریخ انقضا یا ارز غیرپیش‌فرض دارد (نشانی و تاریخ انتشار همیشه پر هستند).
+  const advancedOpen =
+    ['slug', 'salaryCurrency', 'publishedAt', 'expiresAt'].some((key) => Boolean(fieldErrors[key])) ||
+    Boolean(item && (item.expiresAt || (item.salaryCurrency && item.salaryCurrency !== 'SEK')))
 
   const isEditing = Boolean(item)
   const pending = createJob.isPending || updateJob.isPending
@@ -202,7 +209,7 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
       open
       size="lg"
       title={isEditing ? 'ویرایش آگهی کاری' : 'آگهی کاری جدید'}
-      description="این ردیف همان چیزی است که صفحه /jobs و صفحه جزئیات آگهی از دیتابیس می‌خوانند."
+      description="فقط فیلدهای ستاره‌دار لازم‌اند؛ بقیه را می‌توانید خالی بگذارید."
       onClose={onClose}
       footer={
         <>
@@ -240,21 +247,6 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
             required
           />
         </div>
-
-        <FormField
-          id="job-slug"
-          label="نشانی (slug)"
-          value={slug}
-          onChange={(event) => {
-            setSlug(event.target.value.toLowerCase())
-            clearError('slug')
-          }}
-          error={fieldErrors.slug}
-          dir="ltr"
-          maxLength={120}
-          placeholder="auto-generated"
-          hint="خالی بماند، سرور از عنوان می‌سازد؛ باید یکتا باشد."
-        />
 
         <SelectField
           id="job-category"
@@ -371,20 +363,6 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
           error={fieldErrors.salaryPeriod}
         />
 
-        <FormField
-          id="job-salary-currency"
-          label="ارز"
-          value={salaryCurrency}
-          onChange={(event) => {
-            setSalaryCurrency(event.target.value.toUpperCase())
-            clearError('salaryCurrency')
-          }}
-          error={fieldErrors.salaryCurrency}
-          dir="ltr"
-          maxLength={3}
-          hint="مثل SEK."
-        />
-
         <div className="form-grid--full">
           <label className="checkbox">
             <input
@@ -442,35 +420,68 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
           required
         />
 
-        <FormField
-          id="job-published-at"
-          label="تاریخ انتشار"
-          type="datetime-local"
-          value={publishedAt}
-          onChange={(event) => {
-            setPublishedAt(event.target.value)
-            clearError('publishedAt')
-          }}
-          error={fieldErrors.publishedAt}
-          hint="خالی بماند و وضعیت «منتشرشده» باشد، همین لحظه ثبت می‌شود."
-        />
+        <div className="form-grid--full">
+          <AdvancedSection defaultOpen={advancedOpen}>
+            <FormField
+              id="job-slug"
+              label="نشانی صفحه (به انگلیسی)"
+              value={slug}
+              onChange={(event) => {
+                setSlug(event.target.value.toLowerCase())
+                clearError('slug')
+              }}
+              error={fieldErrors.slug}
+              dir="ltr"
+              maxLength={120}
+              placeholder="auto-generated"
+              hint="اگر خالی بماند، از روی عنوان خودکار ساخته می‌شود؛ باید یکتا باشد."
+            />
 
-        <FormField
-          id="job-expires-at"
-          label="تاریخ انقضا"
-          type="datetime-local"
-          value={expiresAt}
-          onChange={(event) => {
-            setExpiresAt(event.target.value)
-            clearError('expiresAt')
-          }}
-          error={fieldErrors.expiresAt}
-          hint="خالی بماند، آگهی بدون انقضا می‌ماند."
-        />
+            <FormField
+              id="job-salary-currency"
+              label="ارز"
+              value={salaryCurrency}
+              onChange={(event) => {
+                setSalaryCurrency(event.target.value.toUpperCase())
+                clearError('salaryCurrency')
+              }}
+              error={fieldErrors.salaryCurrency}
+              dir="ltr"
+              maxLength={3}
+              hint="مثل SEK."
+            />
+
+            <FormField
+              id="job-published-at"
+              label="تاریخ انتشار"
+              type="datetime-local"
+              value={publishedAt}
+              onChange={(event) => {
+                setPublishedAt(event.target.value)
+                clearError('publishedAt')
+              }}
+              error={fieldErrors.publishedAt}
+              hint="خالی بماند و وضعیت «منتشرشده» باشد، همین لحظه ثبت می‌شود."
+            />
+
+            <FormField
+              id="job-expires-at"
+              label="تاریخ انقضا"
+              type="datetime-local"
+              value={expiresAt}
+              onChange={(event) => {
+                setExpiresAt(event.target.value)
+                clearError('expiresAt')
+              }}
+              error={fieldErrors.expiresAt}
+              hint="خالی بماند، آگهی بدون انقضا می‌ماند."
+            />
+          </AdvancedSection>
+        </div>
 
         <div className="form-grid--full">
           <p className="field__hint">
-            فقط آگهی‌های «منتشرشده» با تاریخ انتشار گذشته و انقضای نرسیده در /jobs دیده می‌شوند؛
+            فقط آگهی‌های «منتشرشده» با تاریخ انتشار گذشته و انقضای نرسیده در سایت دیده می‌شوند؛
             بقیه وضعیت‌ها در سایت نمایش داده نمی‌شوند.
           </p>
         </div>

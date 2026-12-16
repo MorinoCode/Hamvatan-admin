@@ -1,7 +1,7 @@
 import './Topbar.css'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { NAV_ITEMS } from '@/config/navigation'
+import { NAV_ITEMS, findNavGroup } from '@/config/navigation'
 import { useAuth, useLogout } from '@/hooks/useAuth'
 import { useAdminSearch } from '@/hooks/useAdOps'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -23,7 +23,7 @@ export default function Topbar() {
   return (
     <header className="topbar">
       <div className="topbar__title">
-        <span className="topbar__eyebrow">مدیریت</span>
+        <span className="topbar__eyebrow">{findNavGroup(location.pathname)?.label ?? 'مدیریت'}</span>
         <strong>{current?.label ?? 'پنل مدیریت'}</strong>
       </div>
 

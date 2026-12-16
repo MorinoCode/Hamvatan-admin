@@ -269,7 +269,7 @@ describe('BusinessesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'حذف قطعی' }))
     expect(deleteBusinessMutate).toHaveBeenCalledWith('b1', expect.objectContaining({ onSuccess: expect.any(Function) }))
     act(() => (deleteBusinessMutate.mock.calls[0][1] as { onSuccess: () => void }).onSuccess())
-    expect(screen.queryByText(/از دیتابیس حذف می‌شود/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/برای همیشه حذف می‌شود/)).not.toBeInTheDocument()
     unmount()
 
     mocks.useAdminBusinesses.mockReturnValue({ isPending: true, isError: false, data: undefined })
@@ -288,7 +288,7 @@ describe('BusinessesPage', () => {
     mocks.useBusinessOptions.mockReturnValue({ isPending: false, isError: false, data: { categories: [] } })
     renderPage()
     expect(screen.getByText('کسب‌وکاری با این فیلترها نیست')).toBeInTheDocument()
-    expect(screen.getByText(/هیچ دسته‌بندی کسب‌وکاری/)).toBeInTheDocument()
+    expect(screen.getByText(/هیچ دستهٔ کسب‌وکاری/)).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'کسب‌وکار جدید' }).every((b) => b.hasAttribute('disabled'))).toBe(true)
   })
 
@@ -343,7 +343,7 @@ describe('ClassifiedsPage', () => {
     expect(screen.getByRole('button', { name: 'در حال حذف…' })).toBeDisabled()
     expect(screen.getAllByText('حذف').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'انصراف' }))
-    expect(screen.queryByText(/از دیتابیس حذف می‌شود/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/برای همیشه حذف می‌شود/)).not.toBeInTheDocument()
   })
 
   it('بارگذاری، خطا، خالی و نبود دسته را پوشش می‌دهد', () => {

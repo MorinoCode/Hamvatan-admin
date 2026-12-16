@@ -4,6 +4,7 @@ export const ROUTE_PATTERNS = {
   adRequests: '/ad-requests',
   listings: '/listings',
   contentReports: '/content-reports',
+  newsReview: '/news-review',
   news: '/news',
   jobs: '/jobs',
   classifieds: '/classifieds',
@@ -16,6 +17,7 @@ export const ROUTE_PATTERNS = {
   notifications: '/notifications',
   reports: '/reports',
   searchGaps: '/search-gaps',
+  ingestClients: '/ingest-clients',
   login: '/login',
 } as const
 
@@ -24,6 +26,7 @@ export const ROUTES = {
   adRequests: ROUTE_PATTERNS.adRequests,
   listings: ROUTE_PATTERNS.listings,
   contentReports: ROUTE_PATTERNS.contentReports,
+  newsReview: ROUTE_PATTERNS.newsReview,
   news: ROUTE_PATTERNS.news,
   jobs: ROUTE_PATTERNS.jobs,
   classifieds: ROUTE_PATTERNS.classifieds,
@@ -36,5 +39,6 @@ export const ROUTES = {
   notifications: ROUTE_PATTERNS.notifications,
   reports: ROUTE_PATTERNS.reports,
   searchGaps: ROUTE_PATTERNS.searchGaps,
+  ingestClients: ROUTE_PATTERNS.ingestClients,
   login: ROUTE_PATTERNS.login,
 }

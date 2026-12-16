@@ -1,7 +1,9 @@
 import './OutboxPage.css'
 import { useMemo, useState } from 'react'
 import Badge from '@/components/Badge/Badge'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
@@ -45,7 +47,7 @@ function retryResultMessage(result: OutboxRetryResult): string {
   const testTransport = result.delivery.transport !== 'resend'
   if (result.item.status === 'sent') {
     return testTransport
-      ? `«${label}» با transport آزمایشی «${result.delivery.transport}» علامت ارسال‌شده خورد؛ ایمیل واقعی ارسال نشد.`
+      ? `«${label}» در حالت آزمایشی («${result.delivery.transport}») علامت ارسال‌شده خورد؛ ایمیل واقعی ارسال نشد.`
       : `«${label}» به ${result.item.recipient} ارسال شد.`
   }
   if (result.item.status === 'queued') {
@@ -56,8 +58,19 @@ function retryResultMessage(result: OutboxRetryResult): string {
   return `وضعیت ردیف «${label}»: ${OUTBOX_STATUS_LABELS[result.item.status]}.`
 }
 
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'زمان', label: 'زمان' },
+  { key: 'گیرنده', label: 'گیرنده' },
+  { key: 'قالب', label: 'قالب' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'تلاش', label: 'تلاش' },
+  { key: 'آخرین خطا', label: 'آخرین خطا' },
+  { key: 'actions', label: '' },
+]
+
 export default function OutboxPage() {
-  useDocumentTitle('صندوق اعلان‌ها')
+  useDocumentTitle('ایمیل‌های سیستم')
 
   const [statusFilter, setStatusFilter] = useState<OutboxStatus | ''>('')
   const [templateFilter, setTemplateFilter] = useState('')
@@ -106,22 +119,52 @@ export default function OutboxPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="صندوق اعلان‌ها"
-        description="ایمیل‌هایی که پنل برای آگهی‌دهندگان، گزارش‌دهندگان و هشدارهای جست‌وجو در صف می‌گذارد. ارسال با transport سرور انجام می‌شود و تلاش‌های ناموفق با backoff تکرار می‌شوند؛ ردیف ناموفق یا ردشده را می‌توانید دستی دوباره بفرستید."
+        title="ایمیل‌های سیستم"
+        description="ایمیل‌هایی که سایت خودکار برای کاربران می‌فرستد (مثلاً تأیید یا رد آگهی). اگر ایمیلی نرسیده، از همین‌جا دوباره بفرستید؛ بقیه کار خودکار است."
       />
 
       {delivery && delivery.transport !== 'resend' && (
         <FormAlert tone="info">
-          transport فعلی «{delivery.transport}» است و ایمیل واقعی ارسال نمی‌شود (برای ارسال
-          واقعی سرور باید با OUTBOX_TRANSPORT=resend و کلید Resend اجرا شود). ردیف‌ها فقط
-          برای پیگیری و آزمون دیده می‌شوند.
+          ارسال ایمیل الان در حالت آزمایشی («{delivery.transport}») است و ایمیل واقعی به کسی
+          نمی‌رسد. برای ارسال واقعی، پشتیبان فنی باید سرور را با OUTBOX_TRANSPORT=resend و
+          کلید Resend اجرا کند.
         </FormAlert>
       )}
 
       {/* div نه form: خود Pagination یک <form> برای «پرش به صفحه» دارد و form تودرتو HTML نامعتبر است. فیلترها با onChange خودشان صفحه را صفر می‌کنند. */}
       <div className="panel">
-        <div className="toolbar">
-          <div className="toolbar__grow">
+        <FilterBar
+          filters={
+            <>
+              <div className="outbox-filter">
+                <SelectField
+                  id="outbox-status"
+                  label="وضعیت"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value as OutboxStatus | '')
+                    resetPaging()
+                  }}
+                  options={STATUS_OPTIONS}
+                  placeholder="همه وضعیت‌ها"
+                />
+              </div>
+              <div className="outbox-filter">
+                <SelectField
+                  id="outbox-template"
+                  label="قالب"
+                  value={templateFilter}
+                  onChange={(event) => {
+                    setTemplateFilter(event.target.value)
+                    resetPaging()
+                  }}
+                  options={OUTBOX_TEMPLATE_OPTIONS}
+                  placeholder="همه قالب‌ها"
+                />
+              </div>
+            </>
+          }
+        >
             <label className="field__label" htmlFor="outbox-search">
               جست‌وجو
             </label>
@@ -135,34 +178,7 @@ export default function OutboxPage() {
               }}
               placeholder="ایمیل گیرنده"
             />
-          </div>
-          <div className="outbox-filter">
-            <SelectField
-              id="outbox-status"
-              label="وضعیت"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value as OutboxStatus | '')
-                resetPaging()
-              }}
-              options={STATUS_OPTIONS}
-              placeholder="همه وضعیت‌ها"
-            />
-          </div>
-          <div className="outbox-filter">
-            <SelectField
-              id="outbox-template"
-              label="قالب"
-              value={templateFilter}
-              onChange={(event) => {
-                setTemplateFilter(event.target.value)
-                resetPaging()
-              }}
-              options={OUTBOX_TEMPLATE_OPTIONS}
-              placeholder="همه قالب‌ها"
-            />
-          </div>
-        </div>
+        </FilterBar>
 
         {notice && (
           <div className="outbox-notice">
@@ -196,88 +212,73 @@ export default function OutboxPage() {
                 </p>
               </div>
             </div>
-            <div className="table-wrap">
-              <table className="table outbox-table">
-                <thead>
-                  <tr>
-                    <th>زمان</th>
-                    <th>گیرنده</th>
-                    <th>قالب</th>
-                    <th>وضعیت</th>
-                    <th>تلاش</th>
-                    <th>آخرین خطا</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
+            <DataTable columns={TABLE_COLUMNS} className="outbox-table">
                   {items.map((item) => {
-                    const retryable = item.status === 'failed' || item.status === 'skipped'
-                    return (
-                      <tr key={item.id}>
-                        <td>
-                          <div className="table__cell-main">
-                            <span>{formatDateTime(item.createdAt)}</span>
-                            {item.sentAt && (
-                              <span className="table__meta">
-                                ارسال: {formatDateTime(item.sentAt)}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <span className="outbox-recipient" dir="ltr">
-                            {item.recipient}
-                          </span>
-                        </td>
-                        <td className="outbox-template">
-                          <div className="table__cell-main">
-                            <span>{outboxTemplateLabel(item.template)}</span>
-                            {outboxTemplateLabel(item.template) !== item.template && (
-                              <span className="table__meta">
-                                <code dir="ltr">{item.template}</code>
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <div className="table__cell-main">
-                            <Badge tone={OUTBOX_STATUS_TONES[item.status]}>
-                              {OUTBOX_STATUS_LABELS[item.status]}
-                            </Badge>
-                            {item.status === 'queued' && item.nextAttemptAt && (
-                              <span className="table__meta">
-                                تلاش بعدی: {formatDateTime(item.nextAttemptAt)}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="outbox-attempts">{formatNumber(item.attempts)}</td>
-                        <td>
-                          <span className="outbox-error" title={item.lastError ?? undefined}>
-                            {item.lastError ?? '—'}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="table__actions">
-                            {retryable ? (
-                              <button
-                                type="button"
-                                className="btn btn--ghost btn--sm"
-                                onClick={() => openRetry(item)}
-                              >
-                                ارسال دوباره
-                              </button>
-                            ) : (
-                              <span className="table__meta">—</span>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )
+              const retryable = item.status === 'failed' || item.status === 'skipped'
+              return (
+                <tr key={item.id}>
+                  <td>
+                    <div className="table__cell-main">
+                      <span>{formatDateTime(item.createdAt)}</span>
+                      {item.sentAt && (
+                        <span className="table__meta">
+                          ارسال: {formatDateTime(item.sentAt)}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <span className="outbox-recipient" dir="ltr">
+                      {item.recipient}
+                    </span>
+                  </td>
+                  <td className="outbox-template">
+                    <div className="table__cell-main">
+                      <span>{outboxTemplateLabel(item.template)}</span>
+                      {outboxTemplateLabel(item.template) !== item.template && (
+                        <span className="table__meta">
+                          <code dir="ltr">{item.template}</code>
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="table__cell-main">
+                      <Badge tone={OUTBOX_STATUS_TONES[item.status]}>
+                        {OUTBOX_STATUS_LABELS[item.status]}
+                      </Badge>
+                      {item.status === 'queued' && item.nextAttemptAt && (
+                        <span className="table__meta">
+                          تلاش بعدی: {formatDateTime(item.nextAttemptAt)}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="outbox-attempts">{formatNumber(item.attempts)}</td>
+                  <td>
+                    <span className="outbox-error" title={item.lastError ?? undefined}>
+                      {item.lastError ?? '—'}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="table__actions">
+                      {retryable ? (
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          onClick={() => openRetry(item)}
+                        >
+                          ارسال دوباره
+                        </button>
+                      ) : (
+                        <span className="table__meta">—</span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )
                   })}
-                </tbody>
-              </table>
-            </div>
+            </DataTable>
           </>
         )}
 
@@ -323,8 +324,8 @@ export default function OutboxPage() {
             )}
             {delivery && delivery.transport !== 'resend' && (
               <FormAlert tone="info">
-                transport فعلی «{delivery.transport}» است؛ ردیف «ارسال‌شده» می‌شود ولی ایمیل واقعی
-                به کاربر نمی‌رود.
+                ارسال در حالت آزمایشی («{delivery.transport}») است؛ ایمیل «ارسال‌شده» علامت
+                می‌خورد ولی واقعاً به کاربر نمی‌رسد.
               </FormAlert>
             )}
           </div>

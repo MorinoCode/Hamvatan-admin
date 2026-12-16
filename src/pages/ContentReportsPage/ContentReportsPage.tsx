@@ -1,7 +1,9 @@
 import './ContentReportsPage.css'
 import { useMemo, useState } from 'react'
 import Badge from '@/components/Badge/Badge'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
@@ -55,6 +57,16 @@ function ageLabel(hours: number) {
   if (hours < 24) return `${formatNumber(hours)} ساعت`
   return `${formatNumber(Math.floor(hours / 24))} روز`
 }
+
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'محتوا', label: 'محتوا' },
+  { key: 'دلیل', label: 'دلیل' },
+  { key: 'گزارش‌ها', label: 'گزارش‌ها' },
+  { key: 'توضیح / گزارش‌دهنده', label: 'توضیح / گزارش‌دهنده' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'actions', label: '' },
+]
 
 export default function ContentReportsPage() {
   useDocumentTitle('گزارش‌های تخلف')
@@ -114,7 +126,7 @@ export default function ContentReportsPage() {
     <div className="stack">
       <PageHeader
         title="گزارش‌های تخلف"
-        description="گزارش‌های کاربران درباره خبر یا آگهی در این صف بررسی می‌شود. برداشتن محتوا همیشه soft است (خبر بایگانی، آگهی رد) و ردیف در دیتابیس می‌ماند؛ هر تصمیم در تاریخچه تغییرات ثبت می‌شود."
+        description="کاربران این خبرها یا آگهی‌ها را مشکل‌دار گزارش کرده‌اند. اگر گزارش درست است محتوا را بردارید، وگرنه گزارش را نادیده بگیرید. محتوای برداشته‌شده پاک نمی‌شود و بعداً قابل برگرداندن است."
       />
 
       <form
@@ -124,8 +136,38 @@ export default function ContentReportsPage() {
           resetPaging()
         }}
       >
-        <div className="toolbar">
-          <div className="toolbar__grow">
+        <FilterBar
+          filters={
+            <>
+              <div className="content-reports-filter">
+                <SelectField
+                  id="content-reports-type"
+                  label="نوع محتوا"
+                  value={typeFilter}
+                  onChange={(event) => {
+                    setTypeFilter(event.target.value as ContentReportTargetType | '')
+                    resetPaging()
+                  }}
+                  options={Object.entries(TARGET_LABELS).map(([value, label]) => ({ value, label }))}
+                  placeholder="همه انواع"
+                />
+              </div>
+              <div className="content-reports-filter">
+                <SelectField
+                  id="content-reports-status"
+                  label="وضعیت"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value as ContentReportStatus | '')
+                    resetPaging()
+                  }}
+                  options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
+                  placeholder="همه وضعیت‌ها"
+                />
+              </div>
+            </>
+          }
+        >
             <label className="field__label" htmlFor="content-reports-search">
               جست‌وجو
             </label>
@@ -139,34 +181,7 @@ export default function ContentReportsPage() {
               }}
               placeholder="عنوان محتوا، توضیح گزارش یا ایمیل گزارش‌دهنده"
             />
-          </div>
-          <div className="content-reports-filter">
-            <SelectField
-              id="content-reports-type"
-              label="نوع محتوا"
-              value={typeFilter}
-              onChange={(event) => {
-                setTypeFilter(event.target.value as ContentReportTargetType | '')
-                resetPaging()
-              }}
-              options={Object.entries(TARGET_LABELS).map(([value, label]) => ({ value, label }))}
-              placeholder="همه انواع"
-            />
-          </div>
-          <div className="content-reports-filter">
-            <SelectField
-              id="content-reports-status"
-              label="وضعیت"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value as ContentReportStatus | '')
-                resetPaging()
-              }}
-              options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
-              placeholder="همه وضعیت‌ها"
-            />
-          </div>
-        </div>
+        </FilterBar>
 
         {reports.isPending && <PageLoader label="در حال دریافت گزارش‌ها…" />}
         {reports.isError && (
@@ -196,108 +211,94 @@ export default function ContentReportsPage() {
                 </p>
               </div>
             </div>
-            <div className="table-wrap">
-              <table className="table content-reports-table">
-              <thead>
-                <tr>
-                  <th>محتوا</th>
-                  <th>دلیل</th>
-                  <th>گزارش‌ها</th>
-                  <th>توضیح / گزارش‌دهنده</th>
-                  <th>وضعیت</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+            <DataTable columns={TABLE_COLUMNS} className="content-reports-table">
                 {items.map((report) => (
                   <tr key={report.id}>
-                    <td>
-                      <div className="table__cell-main">
-                        <a
-                          className="table__title"
-                          href={`${env.siteUrl}${report.targetUrl}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {report.targetTitle}
-                        </a>
-                        <span className="table__meta">
-                          <Badge tone="info">{TARGET_LABELS[report.targetType]}</Badge>{' '}
-                          #{report.targetId}
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <Badge tone={report.reason === 'copyright' ? 'danger' : 'warning'}>
-                        {REASON_LABELS[report.reason]}
-                      </Badge>
-                    </td>
-                    <td className="content-reports-meta">
-                      <span>{formatNumber(report.reportCount)} گزارش</span>
-                      <span className="table__meta">
-                        آخرین: {formatDateTime(report.lastReportedAt)}
-                      </span>
-                      {report.status === 'open' && (
-                        <span className="table__meta">سن: {ageLabel(report.waitingHours)}</span>
-                      )}
-                    </td>
-                    <td className="content-reports-details">
-                      <span>{report.details || '—'}</span>
-                      {report.reporterEmail && (
-                        <span className="table__meta" dir="ltr">
-                          {report.reporterEmail}
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="table__cell-main">
-                        <Badge tone={STATUS_TONE[report.status]}>{STATUS_LABELS[report.status]}</Badge>
-                        {report.actionTaken === 'removed' && (
-                          <span className="table__meta">محتوا برداشته شد</span>
-                        )}
-                        {report.resolutionNote && (
-                          <span className="table__meta content-reports-note" title={report.resolutionNote}>
-                            {report.resolutionNote}
-                          </span>
-                        )}
-                        {report.resolvedAt && (
-                          <span className="table__meta">
-                            {report.resolvedByName || 'سیستم'} · {formatDateTime(report.resolvedAt)}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      {report.status === 'open' ? (
-                        <div className="table__actions">
-                          <button
-                            type="button"
-                            className="btn btn--danger btn--sm"
-                            onClick={() => openDialog(report, 'remove')}
-                          >
-                            برداشتن محتوا
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn--ghost btn--sm"
-                            onClick={() => openDialog(report, 'dismiss')}
-                          >
-                            رد گزارش
-                          </button>
-                        </div>
-                      ) : (
-                        // ستون عملیات در همهٔ ردیف‌ها یک ساختار دارد تا قاعدهٔ
-                        // sticky ستون عملیات برای ردیف‌های رسیدگی‌شده هم برقرار باشد.
-                        <div className="table__actions">
-                          <span className="table__meta">{formatDateTime(report.lastReportedAt)}</span>
-                        </div>
-                      )}
-                    </td>
+              <td>
+                <div className="table__cell-main">
+                  <a
+                    className="table__title"
+                    href={`${env.siteUrl}${report.targetUrl}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {report.targetTitle}
+                  </a>
+                  <span className="table__meta">
+                    <Badge tone="info">{TARGET_LABELS[report.targetType]}</Badge>{' '}
+                    #{report.targetId}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <Badge tone={report.reason === 'copyright' ? 'danger' : 'warning'}>
+                  {REASON_LABELS[report.reason]}
+                </Badge>
+              </td>
+              <td className="content-reports-meta">
+                <span>{formatNumber(report.reportCount)} گزارش</span>
+                <span className="table__meta">
+                  آخرین: {formatDateTime(report.lastReportedAt)}
+                </span>
+                {report.status === 'open' && (
+                  <span className="table__meta">سن: {ageLabel(report.waitingHours)}</span>
+                )}
+              </td>
+              <td className="content-reports-details">
+                <span>{report.details || '—'}</span>
+                {report.reporterEmail && (
+                  <span className="table__meta" dir="ltr">
+                    {report.reporterEmail}
+                  </span>
+                )}
+              </td>
+              <td>
+                <div className="table__cell-main">
+                  <Badge tone={STATUS_TONE[report.status]}>{STATUS_LABELS[report.status]}</Badge>
+                  {report.actionTaken === 'removed' && (
+                    <span className="table__meta">محتوا برداشته شد</span>
+                  )}
+                  {report.resolutionNote && (
+                    <span className="table__meta content-reports-note" title={report.resolutionNote}>
+                      {report.resolutionNote}
+                    </span>
+                  )}
+                  {report.resolvedAt && (
+                    <span className="table__meta">
+                      {report.resolvedByName || 'سیستم'} · {formatDateTime(report.resolvedAt)}
+                    </span>
+                  )}
+                </div>
+              </td>
+              <td>
+                {report.status === 'open' ? (
+                  <div className="table__actions">
+                    <button
+                      type="button"
+                      className="btn btn--danger btn--sm"
+                      onClick={() => openDialog(report, 'remove')}
+                    >
+                      برداشتن محتوا
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => openDialog(report, 'dismiss')}
+                    >
+                      رد گزارش
+                    </button>
+                  </div>
+                ) : (
+                  // ستون عملیات در همهٔ ردیف‌ها یک ساختار دارد تا قاعدهٔ
+                  // sticky ستون عملیات برای ردیف‌های رسیدگی‌شده هم برقرار باشد.
+                  <div className="table__actions">
+                    <span className="table__meta">{formatDateTime(report.lastReportedAt)}</span>
+                  </div>
+                )}
+              </td>
                   </tr>
                 ))}
-                </tbody>
-              </table>
-            </div>
+            </DataTable>
           </>
         )}
 

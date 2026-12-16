@@ -59,8 +59,11 @@ const stats = {
     activeCampaigns: 2,
   },
   events: { impressions30d: 1000, clicks30d: 50, ctr: 0.05 },
+  attention: { adRequests: 2, listings: 0, contentReports: 1, failedEmails: 0, pendingNews: 0 },
   placements: [placement],
 }
+
+const adminUser = { id: 'u1', email: 'a@example.com', displayName: 'مدیر', role: 'admin', emailVerified: true, createdAt: '2026-01-01' }
 
 const loginMutate = vi.fn()
 const verifyMutate = vi.fn()
@@ -89,7 +92,36 @@ describe('DashboardPage', () => {
     expect(screen.getByText('۵ نسخهٔ سوئدی')).toBeInTheDocument()
     expect(screen.getByText('بالای صفحه')).toBeInTheDocument()
     expect(screen.getByText('فعال')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'مدیریت تبلیغات' })).toHaveAttribute('href', '/ads')
+  })
+
+  it('کارهای منتظر رسیدگی را فقط برای بخش‌های مجاز نقش نشان می‌دهد', () => {
+    mocks.useAuth.mockReturnValue({ user: adminUser, isLoading: false, isError: false })
+    const { unmount } = render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+    expect(screen.getByRole('heading', { name: 'منتظر رسیدگی شما' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /درخواست تبلیغ/ })).toHaveAttribute('href', '/ad-requests')
+    expect(screen.getByRole('link', { name: /ایمیل ارسال‌نشده/ })).toHaveAttribute('href', '/notifications')
+    unmount()
+
+    // ناظر صف ایمیل را نمی‌بیند؛ همه‌چیز رسیدگی شده.
+    mocks.useAuth.mockReturnValue({ user: { ...adminUser, role: 'moderator' }, isLoading: false, isError: false })
+    mocks.useDashboard.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: { ...stats, attention: { adRequests: 0, listings: 0, contentReports: 0, failedEmails: 4, pendingNews: 0 } },
+    })
+    const second = render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+    expect(screen.getByRole('heading', { name: 'همه‌چیز رسیدگی شده است' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /ایمیل ارسال‌نشده/ })).not.toBeInTheDocument()
+    second.unmount()
+
+    // نقش مالی هیچ صفی ندارد و API قدیمی attention ندارد.
+    mocks.useAuth.mockReturnValue({ user: { ...adminUser, role: 'finance' }, isLoading: false, isError: false })
+    const third = render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+    expect(screen.queryByText('همه‌چیز رسیدگی شده است')).not.toBeInTheDocument()
+    third.unmount()
+    mocks.useDashboard.mockReturnValue({ isPending: false, isError: false, data: { ...stats, attention: undefined } })
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+    expect(screen.queryByText('منتظر رسیدگی شما')).not.toBeInTheDocument()
   })
 
   it('حالت بارگذاری و خطا را پوشش می‌دهد', () => {
@@ -128,7 +160,7 @@ describe('DashboardPage', () => {
       data: { ...stats, placements: [] },
     })
     render(<MemoryRouter><DashboardPage /></MemoryRouter>)
-    expect(screen.getByText('جایگاهی ثبت نشده')).toBeInTheDocument()
+    expect(screen.getByText('هنوز جایگاه تبلیغی تعریف نشده')).toBeInTheDocument()
   })
 })
 
@@ -488,14 +520,21 @@ describe('PlacementsPage', () => {
     })
     render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
     expect(screen.getByLabelText('برچسب جایگاه news-top')).toHaveValue('بالای صفحه')
-    expect(screen.getAllByText(/بازه: 2026-01-01/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/بازهٔ نمایش:/).length).toBeGreaterThan(0)
     expect(screen.getByLabelText('ظرفیت بالا')).toBeInTheDocument()
-    expect(screen.getByLabelText('از تاریخ')).toHaveValue('')
+    expect(screen.getByText('۱ روز پر')).toBeInTheDocument()
+    // تاریخ‌های پیش‌فرض بک‌اند در خود فیلدها دیده می‌شوند، نه قالب خالی مرورگر.
+    expect(screen.getByLabelText('از تاریخ')).toHaveValue('2026-01-01')
+    expect(screen.getByLabelText('تا تاریخ')).toHaveValue('2026-01-03')
     fireEvent.change(screen.getByLabelText('از تاریخ'), { target: { value: '2026-02-01' } })
+    expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({ from: '2026-02-01', to: '2026-01-03' })
     fireEvent.change(screen.getByLabelText('تا تاریخ'), { target: { value: '2026-02-10' } })
     expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({ from: '2026-02-01', to: '2026-02-10' })
-    fireEvent.click(screen.getByRole('button', { name: 'بازه پیش‌فرض' }))
+    fireEvent.click(screen.getByRole('button', { name: '۳۰ روز آینده' }))
     expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({})
+    // اول تاریخ پایان را عوض کنیم: تاریخ شروع پیش‌فرض ثابت می‌شود.
+    fireEvent.change(screen.getByLabelText('تا تاریخ'), { target: { value: '2026-03-01' } })
+    expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({ from: '2026-01-01', to: '2026-03-01' })
   })
 
   it('حالت بارگذاری، خطا و خالی جایگاه‌ها را پوشش می‌دهد', () => {
@@ -544,6 +583,10 @@ describe('PlacementsPage', () => {
     render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
     expect(screen.getByText('در حال محاسبه ظرفیت…')).toBeInTheDocument()
     expect(screen.getByText('تقویم')).toBeInTheDocument()
+    // تا دادهٔ ظرفیت نرسیده، تغییر یک تاریخ تاریخ دیگر را حدس نمی‌زند.
+    fireEvent.change(screen.getByLabelText('از تاریخ'), { target: { value: '2026-02-01' } })
+    fireEvent.change(screen.getByLabelText('تا تاریخ'), { target: { value: '2026-02-05' } })
+    expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({ from: '2026-02-01', to: '2026-02-05' })
   })
 })
 

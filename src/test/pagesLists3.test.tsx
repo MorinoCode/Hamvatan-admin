@@ -184,7 +184,7 @@ describe('NewsPage', () => {
     expect(screen.getByRole('button', { name: 'در حال حذف…' })).toBeDisabled()
     expect(screen.getAllByText('حذف').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'انصراف' }))
-    expect(screen.queryByText(/از دیتابیس حذف می‌شود/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/برای همیشه حذف می‌شود/)).not.toBeInTheDocument()
   })
 
   it('حذف موفق، بارگذاری، خطا و خالی را پوشش می‌دهد', () => {
@@ -212,7 +212,7 @@ describe('NewsPage', () => {
     mocks.useNewsOptions.mockReturnValue({ isPending: false, isError: false, data: { categories: [] } })
     renderPage()
     expect(screen.getByText('خبری با این فیلترها نیست')).toBeInTheDocument()
-    expect(screen.getByText(/هیچ دسته خبری فعال نیست/)).toBeInTheDocument()
+    expect(screen.getByText(/هیچ دستهٔ خبری تعریف نشده/)).toBeInTheDocument()
   })
 })
 
@@ -470,6 +470,6 @@ describe('بستن حذف خبر', () => {
     render(<MemoryRouter><NewsPage /></MemoryRouter>)
     fireEvent.click(screen.getByRole('button', { name: 'حذف' }))
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByText(/از دیتابیس حذف می‌شود/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/برای همیشه حذف می‌شود/)).not.toBeInTheDocument()
   })
 })

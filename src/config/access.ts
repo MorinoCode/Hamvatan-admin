@@ -35,6 +35,9 @@ export const ADMIN_ONLY_ROUTES = [
   '/reports',
   // متن جست‌وجوی کاربران و اولویت‌بندی محتوا؛ نه ناظر و نه مالی.
   '/search-gaps',
+  // انتشار خبر و کلید ابزارهای دریافت خودکار، مثل خود بخش اخبار فقط مدیر.
+  '/news-review',
+  '/ingest-clients',
 ] as const
 
 function normalizePath(pathname: string): string {

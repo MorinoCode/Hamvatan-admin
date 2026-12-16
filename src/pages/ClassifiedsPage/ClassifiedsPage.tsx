@@ -2,9 +2,11 @@ import './ClassifiedsPage.css'
 import { useMemo, useState } from 'react'
 import Badge from '@/components/Badge/Badge'
 import ClassifiedFormModal from '@/components/ClassifiedFormModal/ClassifiedFormModal'
+import ConfirmDialog from '@/components/ConfirmDialog/ConfirmDialog'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
-import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import Pagination from '@/components/Pagination/Pagination'
@@ -58,6 +60,18 @@ function priceLabel(item: AdminClassified): string {
 }
 
 /** فهرست همه آگهی‌های متفرقه؛ همان ردیف‌هایی که سایت از /api/classifieds می‌خواند. */
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'آگهی', label: 'آگهی' },
+  { key: 'دسته', label: 'دسته' },
+  { key: 'شهر', label: 'شهر' },
+  { key: 'قیمت', label: 'قیمت' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'انتشار', label: 'انتشار' },
+  { key: 'آخرین ویرایش', label: 'آخرین ویرایش' },
+  { key: 'actions', label: '' },
+]
+
 export default function ClassifiedsPage() {
   useDocumentTitle('آگهی‌های متفرقه')
 
@@ -109,7 +123,7 @@ export default function ClassifiedsPage() {
     <div className="stack">
       <PageHeader
         title="آگهی‌های متفرقه"
-        description="افزودن، ویرایش و حذف آگهی‌های صفحه /classifieds. همه ردیف‌ها از دیتابیس می‌آیند و هر تغییر همین‌جا در سایت دیده می‌شود."
+        description="همهٔ آگهی‌های خرید و فروش، اجاره و خدمات سایت. هر تغییری که این‌جا بدهید بلافاصله در سایت دیده می‌شود."
         action={
           <button
             type="button"
@@ -128,8 +142,8 @@ export default function ClassifiedsPage() {
 
       {!options.isPending && !categories.length && (
         <FormAlert tone="info">
-          هیچ دسته‌ای برای آگهی متفرقه فعال نیست؛ ابتدا داده مرجع classified_categories را بررسی
-          کنید.
+          هنوز هیچ دسته‌ای برای آگهی متفرقه تعریف نشده، پس آگهی تازه نمی‌توان ساخت. به پشتیبان
+          فنی خبر دهید (جدول classified_categories).
         </FormAlert>
       )}
 
@@ -140,8 +154,47 @@ export default function ClassifiedsPage() {
           resetToFirstPage()
         }}
       >
-        <div className="toolbar">
-          <div className="toolbar__grow">
+        <FilterBar
+          filters={
+            <>
+              <div className="classified-filter">
+                <SelectField
+                  id="classifieds-filter-category"
+                  label="دسته"
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={categories.map((category) => ({
+                    value: category.slug,
+                    label: category.label,
+                  }))}
+                  placeholder="همه دسته‌ها"
+                />
+              </div>
+
+              <div className="classified-filter">
+                <SelectField
+                  id="classifieds-filter-status"
+                  label="وضعیت"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={STATUS_OPTIONS}
+                  placeholder="همه وضعیت‌ها"
+                />
+              </div>
+            </>
+          }
+          trailing={
+            <>
+              <span className="classified-count muted">{formatNumber(total)} آگهی</span>
+            </>
+          }
+        >
             <label className="field__label" htmlFor="classifieds-search">
               جست‌وجو
             </label>
@@ -155,41 +208,7 @@ export default function ClassifiedsPage() {
               }}
               placeholder="عنوان، متن، نام تماس یا نشانی"
             />
-          </div>
-
-          <div className="classified-filter">
-            <SelectField
-              id="classifieds-filter-category"
-              label="دسته"
-              value={categoryFilter}
-              onChange={(event) => {
-                setCategoryFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={categories.map((category) => ({
-                value: category.slug,
-                label: category.label,
-              }))}
-              placeholder="همه دسته‌ها"
-            />
-          </div>
-
-          <div className="classified-filter">
-            <SelectField
-              id="classifieds-filter-status"
-              label="وضعیت"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={STATUS_OPTIONS}
-              placeholder="همه وضعیت‌ها"
-            />
-          </div>
-
-          <span className="classified-count muted">{formatNumber(total)} آگهی</span>
-        </div>
+        </FilterBar>
 
         {classifieds.isPending && <PageLoader label="در حال دریافت آگهی‌های متفرقه…" />}
 
@@ -217,77 +236,61 @@ export default function ClassifiedsPage() {
         )}
 
         {items.length > 0 && (
-          <div className="table-wrap">
-            <table className="table classifieds-table">
-              <thead>
-                <tr>
-                  <th>آگهی</th>
-                  <th>دسته</th>
-                  <th>شهر</th>
-                  <th>قیمت</th>
-                  <th>وضعیت</th>
-                  <th>انتشار</th>
-                  <th>آخرین ویرایش</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS} className="classifieds-table">
                 {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <div className="table__cell-main">
-                        <span className="table__title">{item.title}</span>
-                        <span className="table__meta mono">/{item.slug}</span>
-                        {item.contactName && (
-                          <span className="classifieds-table__contact">{item.contactName}</span>
-                        )}
-                        {item.status === 'active' ? (
-                          <a
-                            className="classifieds-public-link"
-                            href={publicUrl(item)}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            مشاهده در سایت ↗
-                          </a>
-                        ) : (
-                          <span className="table__meta">در سایت منتشر نشده</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>{item.categoryLabel || '—'}</td>
-                    <td>{item.cityLabel || '—'}</td>
-                    <td className="nowrap">{priceLabel(item)}</td>
-                    <td>
-                      <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
-                    </td>
-                    <td className="nowrap table__meta">
-                      {item.publishedAt ? formatDateTime(item.publishedAt) : '—'}
-                    </td>
-                    <td className="nowrap table__meta">{formatDateTime(item.updatedAt)}</td>
-                    <td>
-                      <div className="table__actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => openEdit(item)}
-                        >
-                          ویرایش
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--danger btn--sm"
-                          onClick={() => setDeletingItem(item)}
-                        >
-                          حذف
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+            <tr key={item.id}>
+              <td>
+                <div className="table__cell-main">
+                  <span className="table__title">{item.title}</span>
+                  <span className="table__meta mono">/{item.slug}</span>
+                  {item.contactName && (
+                    <span className="classifieds-table__contact">{item.contactName}</span>
+                  )}
+                  {item.status === 'active' ? (
+                    <a
+                      className="classifieds-public-link"
+                      href={publicUrl(item)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      مشاهده در سایت ↗
+                    </a>
+                  ) : (
+                    <span className="table__meta">در سایت منتشر نشده</span>
+                  )}
+                </div>
+              </td>
+              <td>{item.categoryLabel || '—'}</td>
+              <td>{item.cityLabel || '—'}</td>
+              <td className="nowrap">{priceLabel(item)}</td>
+              <td>
+                <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
+              </td>
+              <td className="nowrap table__meta">
+                {item.publishedAt ? formatDateTime(item.publishedAt) : '—'}
+              </td>
+              <td className="nowrap table__meta">{formatDateTime(item.updatedAt)}</td>
+              <td>
+                <div className="table__actions">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => openEdit(item)}
+                  >
+                    ویرایش
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--danger btn--sm"
+                    onClick={() => setDeletingItem(item)}
+                  >
+                    حذف
+                  </button>
+                </div>
+              </td>
+            </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
 
         <Pagination
@@ -306,33 +309,21 @@ export default function ClassifiedsPage() {
         onClose={() => setFormOpen(false)}
       />
 
-      <Modal
+      <ConfirmDialog
         open={Boolean(deletingItem)}
         title="حذف آگهی متفرقه"
+        confirmLabel="حذف قطعی"
+        pendingLabel="در حال حذف…"
+        isPending={deleteClassified.isPending}
+        error={deleteClassified.error?.message}
+        onConfirm={() => deleteClassified.mutate(deletingItem!.id, { onSuccess: () => setDeletingItem(null) })}
         onClose={() => setDeletingItem(null)}
-        footer={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setDeletingItem(null)}>
-              انصراف
-            </button>
-            <button
-              type="button"
-              className="btn btn--danger"
-              disabled={deleteClassified.isPending}
-              onClick={() => deleteClassified.mutate(deletingItem!.id, { onSuccess: () => setDeletingItem(null) })}
-            >
-              {deleteClassified.isPending ? 'در حال حذف…' : 'حذف قطعی'}
-            </button>
-          </>
-        }
       >
         <p>
-          آگهی «{deletingItem?.title}» از دیتابیس حذف می‌شود و بلافاصله از /classifieds برداشته
-          می‌شود.
+          آگهی «{deletingItem?.title}» برای همیشه حذف می‌شود و دیگر در سایت دیده نمی‌شود.
         </p>
-        <p className="muted">لینک عمومی این آگهی از این پس ۴۰۴ برمی‌گرداند.</p>
-        <FormAlert>{deleteClassified.error?.message}</FormAlert>
-      </Modal>
+        <p className="muted">لینک عمومی این آگهی دیگر باز نمی‌شود.</p>
+      </ConfirmDialog>
     </div>
   )
 }

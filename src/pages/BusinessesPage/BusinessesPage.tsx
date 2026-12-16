@@ -2,9 +2,11 @@ import './BusinessesPage.css'
 import { useMemo, useState } from 'react'
 import Badge from '@/components/Badge/Badge'
 import BusinessFormModal from '@/components/BusinessFormModal/BusinessFormModal'
+import ConfirmDialog from '@/components/ConfirmDialog/ConfirmDialog'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
-import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import Pagination from '@/components/Pagination/Pagination'
@@ -39,6 +41,16 @@ function initials(name: string): string {
 }
 
 /** فهرست همه پروفایل‌ها؛ همان ردیف‌هایی که سایت از /api/businesses می‌خواند. */
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'کسب‌وکار', label: 'کسب‌وکار' },
+  { key: 'دسته', label: 'دسته' },
+  { key: 'شهر', label: 'شهر' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'آخرین ویرایش', label: 'آخرین ویرایش' },
+  { key: 'actions', label: '' },
+]
+
 export default function BusinessesPage() {
   useDocumentTitle('کسب‌وکارها')
 
@@ -91,7 +103,7 @@ export default function BusinessesPage() {
     <div className="stack">
       <PageHeader
         title="کسب‌وکارها"
-        description="مدیریت دایرکتوری معرفی کسب‌وکارها. هر تغییر اینجا همان ردیفی است که /businesses و پروفایل عمومی از دیتابیس می‌خوانند."
+        description="راهنمای کسب‌وکارهای ایرانی در سوئد. هر تغییری که این‌جا بدهید بلافاصله در صفحهٔ کسب‌وکارها و پروفایل همان کسب‌وکار دیده می‌شود."
         action={
           <button
             type="button"
@@ -110,7 +122,7 @@ export default function BusinessesPage() {
 
       {!options.isPending && !categories.length && (
         <FormAlert tone="info">
-          هیچ دسته‌بندی کسب‌وکاری فعال نیست؛ ابتدا داده مرجع business_categories را بررسی کنید.
+          هنوز هیچ دستهٔ کسب‌وکاری تعریف نشده، پس پروفایل تازه نمی‌توان ساخت. به پشتیبان فنی خبر دهید (جدول business_categories).
         </FormAlert>
       )}
 
@@ -121,8 +133,47 @@ export default function BusinessesPage() {
           resetToFirstPage()
         }}
       >
-        <div className="toolbar">
-          <div className="toolbar__grow">
+        <FilterBar
+          filters={
+            <>
+              <div className="businesses-filter">
+                <SelectField
+                  id="businesses-filter-category"
+                  label="دسته"
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={categories.map((category) => ({
+                    value: category.slug,
+                    label: category.name,
+                  }))}
+                  placeholder="همه دسته‌ها"
+                />
+              </div>
+
+              <div className="businesses-filter">
+                <SelectField
+                  id="businesses-filter-state"
+                  label="وضعیت"
+                  value={stateFilter}
+                  onChange={(event) => {
+                    setStateFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={STATE_OPTIONS}
+                  placeholder="همه وضعیت‌ها"
+                />
+              </div>
+            </>
+          }
+          trailing={
+            <>
+              <span className="businesses-count muted">{formatNumber(total)} کسب‌وکار</span>
+            </>
+          }
+        >
             <label className="field__label" htmlFor="businesses-search">
               جست‌وجو
             </label>
@@ -136,41 +187,7 @@ export default function BusinessesPage() {
               }}
               placeholder="نام، نشانی یا معرفی کوتاه"
             />
-          </div>
-
-          <div className="businesses-filter">
-            <SelectField
-              id="businesses-filter-category"
-              label="دسته"
-              value={categoryFilter}
-              onChange={(event) => {
-                setCategoryFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={categories.map((category) => ({
-                value: category.slug,
-                label: category.name,
-              }))}
-              placeholder="همه دسته‌ها"
-            />
-          </div>
-
-          <div className="businesses-filter">
-            <SelectField
-              id="businesses-filter-state"
-              label="وضعیت"
-              value={stateFilter}
-              onChange={(event) => {
-                setStateFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={STATE_OPTIONS}
-              placeholder="همه وضعیت‌ها"
-            />
-          </div>
-
-          <span className="businesses-count muted">{formatNumber(total)} کسب‌وکار</span>
-        </div>
+        </FilterBar>
 
         {businesses.isPending && <PageLoader label="در حال دریافت کسب‌وکارها…" />}
 
@@ -204,99 +221,85 @@ export default function BusinessesPage() {
         )}
 
         {items.length > 0 && (
-          <div className="table-wrap">
-            <table className="table businesses-table">
-              <thead>
-                <tr>
-                  <th>کسب‌وکار</th>
-                  <th>دسته</th>
-                  <th>شهر</th>
-                  <th>وضعیت</th>
-                  <th>آخرین ویرایش</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS} className="businesses-table">
                 {items.map((business) => (
-                  <tr key={business.id}>
-                    <td>
-                      <div className="businesses-identity">
-                        {business.logoUrl ? (
-                          <img
-                            className="businesses-identity__logo"
-                            src={business.logoUrl}
-                            alt=""
-                            width={40}
-                            height={40}
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="businesses-identity__avatar" aria-hidden="true">
-                            {initials(business.name)}
-                          </span>
-                        )}
-                        <div className="table__cell-main">
-                          <span className="table__title">{business.name}</span>
-                          <span className="table__meta mono">/{business.slug}</span>
-                          {business.isPublished ? (
-                            <a
-                              className="businesses-public-link"
-                              href={publicUrl(business)}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              مشاهده در سایت ↗
-                            </a>
-                          ) : (
-                            <span className="table__meta">در سایت منتشر نشده</span>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td>{business.categoryLabel || '—'}</td>
-                    <td>{business.cityLabel || '—'}</td>
-                    <td>
-                      <Badge tone={business.isPublished ? 'success' : 'muted'}>
-                        {business.isPublished ? 'منتشرشده' : 'پیش‌نویس'}
-                      </Badge>
-                    </td>
-                    <td className="nowrap table__meta">{formatDateTime(business.updatedAt)}</td>
-                    <td>
-                      <div className="table__actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => openEdit(business)}
-                        >
-                          ویرایش
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() =>
-                            setPublished.mutate({
-                              id: business.id,
-                              isPublished: !business.isPublished,
-                            })
-                          }
-                          disabled={setPublished.isPending}
-                        >
-                          {business.isPublished ? 'لغو انتشار' : 'انتشار'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--danger btn--sm"
-                          onClick={() => setDeletingBusiness(business)}
-                        >
-                          حذف
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+            <tr key={business.id}>
+              <td>
+                <div className="businesses-identity">
+                  {business.logoUrl ? (
+                    <img
+                      className="businesses-identity__logo"
+                      src={business.logoUrl}
+                      alt=""
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="businesses-identity__avatar" aria-hidden="true">
+                      {initials(business.name)}
+                    </span>
+                  )}
+                  <div className="table__cell-main">
+                    <span className="table__title">{business.name}</span>
+                    <span className="table__meta mono">/{business.slug}</span>
+                    {business.isPublished ? (
+                      <a
+                        className="businesses-public-link"
+                        href={publicUrl(business)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        مشاهده در سایت ↗
+                      </a>
+                    ) : (
+                      <span className="table__meta">در سایت منتشر نشده</span>
+                    )}
+                  </div>
+                </div>
+              </td>
+              <td>{business.categoryLabel || '—'}</td>
+              <td>{business.cityLabel || '—'}</td>
+              <td>
+                <Badge tone={business.isPublished ? 'success' : 'muted'}>
+                  {business.isPublished ? 'منتشرشده' : 'پیش‌نویس'}
+                </Badge>
+              </td>
+              <td className="nowrap table__meta">{formatDateTime(business.updatedAt)}</td>
+              <td>
+                <div className="table__actions">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => openEdit(business)}
+                  >
+                    ویرایش
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() =>
+                      setPublished.mutate({
+                        id: business.id,
+                        isPublished: !business.isPublished,
+                      })
+                    }
+                    disabled={setPublished.isPending}
+                  >
+                    {business.isPublished ? 'لغو انتشار' : 'انتشار'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--danger btn--sm"
+                    onClick={() => setDeletingBusiness(business)}
+                  >
+                    حذف
+                  </button>
+                </div>
+              </td>
+            </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
 
         <Pagination
@@ -315,33 +318,21 @@ export default function BusinessesPage() {
         onClose={() => setFormOpen(false)}
       />
 
-      <Modal
+      <ConfirmDialog
         open={Boolean(deletingBusiness)}
         title="حذف کسب‌وکار"
+        confirmLabel="حذف قطعی"
+        pendingLabel="در حال حذف…"
+        isPending={deleteBusiness.isPending}
+        error={deleteBusiness.error?.message}
+        onConfirm={() => deleteBusiness.mutate(deletingBusiness!.id, { onSuccess: () => setDeletingBusiness(null) })}
         onClose={() => setDeletingBusiness(null)}
-        footer={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setDeletingBusiness(null)}>
-              انصراف
-            </button>
-            <button
-              type="button"
-              className="btn btn--danger"
-              disabled={deleteBusiness.isPending}
-              onClick={() => deleteBusiness.mutate(deletingBusiness!.id, { onSuccess: () => setDeletingBusiness(null) })}
-            >
-              {deleteBusiness.isPending ? 'در حال حذف…' : 'حذف قطعی'}
-            </button>
-          </>
-        }
       >
         <p>
-          پروفایل «{deletingBusiness?.name}» از دیتابیس حذف می‌شود و بلافاصله از /businesses برداشته
-          می‌شود.
+          پروفایل «{deletingBusiness?.name}» برای همیشه حذف می‌شود و دیگر در سایت دیده نمی‌شود.
         </p>
-        <p className="muted">پروفایل عمومی این کسب‌وکار از این پس ۴۰۴ برمی‌گرداند.</p>
-        <FormAlert>{deleteBusiness.error?.message}</FormAlert>
-      </Modal>
+        <p className="muted">پروفایل عمومی این کسب‌وکار دیگر باز نمی‌شود.</p>
+      </ConfirmDialog>
     </div>
   )
 }

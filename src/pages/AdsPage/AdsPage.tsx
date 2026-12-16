@@ -2,7 +2,10 @@ import './AdsPage.css'
 import { useMemo, useState } from 'react'
 import AdFormModal from '@/components/AdFormModal/AdFormModal'
 import Badge from '@/components/Badge/Badge'
+import ConfirmDialog from '@/components/ConfirmDialog/ConfirmDialog'
+import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
@@ -56,8 +59,27 @@ function AdPreviewCard({ ad }: { ad: AdminAd }) {
   )
 }
 
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'کمپین', label: 'کمپین' },
+  { key: 'آگهی‌دهنده', label: 'آگهی‌دهنده' },
+  { key: 'پایان', label: 'پایان' },
+  { key: 'actions', label: '' },
+]
+
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS_2 = [
+  { key: 'آگهی', label: 'آگهی' },
+  { key: 'جایگاه‌ها', label: 'جایگاه‌ها' },
+  { key: 'کمپین', label: 'کمپین' },
+  { key: 'بازه نمایش', label: 'بازه نمایش' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'اولویت', label: 'اولویت' },
+  { key: 'actions', label: '' },
+]
+
 export default function AdsPage() {
-  useDocumentTitle('تبلیغات')
+  useDocumentTitle('بنرها')
 
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search)
@@ -115,8 +137,8 @@ export default function AdsPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="تبلیغات"
-        description="همه آگهی‌هایی که در جایگاه‌های سایت نمایش داده می‌شوند. ویرایش اینجا مستقیماً روی سایت اثر می‌گذارد؛ نیازی به استقرار دوباره نیست."
+        title="بنرها"
+        description="همهٔ بنرها و تبلیغ‌هایی که در سایت نشان داده می‌شوند. هر بنر به یک کمپین (قرارداد یک مشتری) وصل است و فقط در بازهٔ همان کمپین دیده می‌شود."
         action={
           <button
             type="button"
@@ -140,52 +162,40 @@ export default function AdsPage() {
             </div>
           </div>
           {extendCampaign.error && <FormAlert>{extendCampaign.error.message}</FormAlert>}
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>کمپین</th>
-                  <th>آگهی‌دهنده</th>
-                  <th>پایان</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS}>
                 {expiring.data?.items.map((campaign) => {
-                  const ends = campaign.endsInDays ?? 0
-                  return (
-                    <tr key={campaign.id}>
-                      <td className="table__title">{campaign.name}</td>
-                      <td>{campaign.advertiserName}</td>
-                      <td>
-                        {ends < 0 ? (
-                          <Badge tone="danger">{formatNumber(Math.abs(ends))} روز پیش تمام شد</Badge>
-                        ) : (
-                          <Badge tone={ends <= 3 ? 'warning' : 'info'}>{formatNumber(ends)} روز مانده</Badge>
-                        )}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn--primary btn--sm"
-                          disabled={extendCampaign.isPending}
-                          onClick={() =>
-                            extendCampaign.mutate({
-                              id: campaign.id,
-                              days: 7,
-                              version: campaign.version,
-                            })
-                          }
-                        >
-                          تمدید ۷ روز
-                        </button>
-                      </td>
-                    </tr>
-                  )
+            const ends = campaign.endsInDays ?? 0
+            return (
+              <tr key={campaign.id}>
+                <td className="table__title">{campaign.name}</td>
+                <td>{campaign.advertiserName}</td>
+                <td>
+                  {ends < 0 ? (
+                    <Badge tone="danger">{formatNumber(Math.abs(ends))} روز پیش تمام شد</Badge>
+                  ) : (
+                    <Badge tone={ends <= 3 ? 'warning' : 'info'}>{formatNumber(ends)} روز مانده</Badge>
+                  )}
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    disabled={extendCampaign.isPending}
+                    onClick={() =>
+                      extendCampaign.mutate({
+                        id: campaign.id,
+                        days: 7,
+                        version: campaign.version,
+                      })
+                    }
+                  >
+                    تمدید ۷ روز
+                  </button>
+                </td>
+              </tr>
+            )
                 })}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         </section>
       )}
 
@@ -202,8 +212,59 @@ export default function AdsPage() {
           resetToFirstPage()
         }}
       >
-        <div className="toolbar">
-          <div className="toolbar__grow">
+        <FilterBar
+          filters={
+            <>
+              <div className="ads-filter">
+                <SelectField
+                  id="ads-filter-placement"
+                  label="جایگاه"
+                  value={placementFilter}
+                  onChange={(event) => {
+                    setPlacementFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={placementList.map((placement) => ({
+                    value: placement.code,
+                    label: placement.label,
+                  }))}
+                  placeholder="همه جایگاه‌ها"
+                />
+              </div>
+
+              <div className="ads-filter">
+                <SelectField
+                  id="ads-filter-state"
+                  label="وضعیت"
+                  value={stateFilter}
+                  onChange={(event) => {
+                    setStateFilter(event.target.value)
+                    resetToFirstPage()
+                  }}
+                  options={AD_STATE_OPTIONS}
+                  placeholder="همه وضعیت‌ها"
+                />
+              </div>
+            </>
+          }
+          trailing={
+            <>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                aria-pressed={stateFilter === 'archived'}
+                onClick={() => {
+                  setStateFilter(stateFilter === 'archived' ? '' : 'archived')
+                  resetToFirstPage()
+                }}
+              >
+                {stateFilter === 'archived' ? 'بازگشت به فعال' : 'آرشیوها'}
+              </button>
+
+              <span className="ads-count muted">{formatNumber(total)} آگهی</span>
+            </>
+          }
+        >
             <label className="field__label" htmlFor="ads-search">
               جست‌وجو
             </label>
@@ -217,53 +278,7 @@ export default function AdsPage() {
               }}
               placeholder="عنوان، اسپانسر یا نام کمپین"
             />
-          </div>
-
-          <div className="ads-filter">
-            <SelectField
-              id="ads-filter-placement"
-              label="جایگاه"
-              value={placementFilter}
-              onChange={(event) => {
-                setPlacementFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={placementList.map((placement) => ({
-                value: placement.code,
-                label: placement.label,
-              }))}
-              placeholder="همه جایگاه‌ها"
-            />
-          </div>
-
-          <div className="ads-filter">
-            <SelectField
-              id="ads-filter-state"
-              label="وضعیت"
-              value={stateFilter}
-              onChange={(event) => {
-                setStateFilter(event.target.value)
-                resetToFirstPage()
-              }}
-              options={AD_STATE_OPTIONS}
-              placeholder="همه وضعیت‌ها"
-            />
-          </div>
-
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            aria-pressed={stateFilter === 'archived'}
-            onClick={() => {
-              setStateFilter(stateFilter === 'archived' ? '' : 'archived')
-              resetToFirstPage()
-            }}
-          >
-            {stateFilter === 'archived' ? 'بازگشت به فعال' : 'آرشیوها'}
-          </button>
-
-          <span className="ads-count muted">{formatNumber(total)} آگهی</span>
-        </div>
+        </FilterBar>
 
         {ads.isPending && <PageLoader label="در حال دریافت آگهی‌ها…" />}
 
@@ -297,125 +312,110 @@ export default function AdsPage() {
         )}
 
         {items.length > 0 && (
-          <div className="table-wrap">
-            <table className="table ads-table">
-              <thead>
-                <tr>
-                  <th>آگهی</th>
-                  <th>جایگاه‌ها</th>
-                  <th>کمپین</th>
-                  <th>بازه نمایش</th>
-                  <th>وضعیت</th>
-                  <th>اولویت</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS_2} className="ads-table">
                 {items.map((ad) => (
-                  <tr key={ad.id}>
-                    <td>
-                      <div className="table__cell-main">
-                        <span className="table__title">{ad.title || '(بدون عنوان)'}</span>
-                        <span className="table__meta">
-                          {ad.sponsor || ad.advertiser.name} · {AD_TYPE_LABELS[ad.type]}
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="chip-list">
-                        {ad.placements.length === 0 && ad.waitlistedPlacements.length === 0 && (
-                          <span className="table__meta">بدون جایگاه</span>
-                        )}
-                        {ad.placements.map((code) => (
-                          <span
-                            key={code}
-                            className={`chip ${
-                              placementAccepts(code, ad.type) === false ? 'chip--warn' : ''
-                            }`}
-                            title={
-                              placementAccepts(code, ad.type) === false
-                                ? 'قالب این آگهی در این جایگاه نمایش داده نمی‌شود'
-                                : placementLabel(code)
-                            }
-                          >
-                            {placementLabel(code)}
-                          </span>
-                        ))}
-                        {ad.waitlistedPlacements.map((code) => (
-                          <span
-                            key={`wait-${code}`}
-                            className="chip chip--warn"
-                            title="در صف انتظار؛ با آزاد شدن ظرفیت خودکار فعال می‌شود"
-                          >
-                            {placementLabel(code)} · صف انتظار
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="table__cell-main">
-                        <span>{ad.campaign.name}</span>
-                        <Badge tone={CAMPAIGN_STATUS_TONE[ad.campaign.status]}>
-                          {CAMPAIGN_STATUS_LABELS[ad.campaign.status]}
-                        </Badge>
-                      </div>
-                    </td>
-                    <td className="ads-dates">
-                      <span>{formatDateTime(ad.campaign.startsAt)}</span>
-                      <span className="table__meta">تا {formatDateTime(ad.campaign.endsAt)}</span>
-                    </td>
-                    <td>
-                      <Badge tone={AD_STATE_TONE[ad.state]}>{AD_STATE_LABELS[ad.state]}</Badge>
-                    </td>
-                    <td className="mono">{formatNumber(ad.priority)}</td>
-                    <td>
-                      <div className="table__actions">
-                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPreviewAd(ad)}>
-                          پیش‌نمایش
-                        </button>
-                        {ad.state === 'archived' ? (
-                          <button
-                            type="button"
-                            className="btn btn--primary btn--sm"
-                            onClick={() => restoreAd.mutate(ad.id)}
-                            disabled={restoreAd.isPending}
-                          >
-                            بازیابی
-                          </button>
-                        ) : (
-                          <>
-                            <button type="button" className="btn btn--ghost btn--sm" onClick={() => openEdit(ad)}>
-                              ویرایش
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn--ghost btn--sm"
-                              onClick={() =>
-                                updateAd.mutate({
-                                  id: ad.id,
-                                  payload: { isActive: !ad.isActive, version: ad.version },
-                                })
-                              }
-                              disabled={updateAd.isPending}
-                            >
-                              {ad.isActive ? 'خاموش' : 'فعال'}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn--danger btn--sm"
-                              onClick={() => setDeletingAd(ad)}
-                            >
-                              آرشیو
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+            <tr key={ad.id}>
+              <td>
+                <div className="table__cell-main">
+                  <span className="table__title">{ad.title || '(بدون عنوان)'}</span>
+                  <span className="table__meta">
+                    {ad.sponsor || ad.advertiser.name} · {AD_TYPE_LABELS[ad.type]}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div className="chip-list">
+                  {ad.placements.length === 0 && ad.waitlistedPlacements.length === 0 && (
+                    <span className="table__meta">بدون جایگاه</span>
+                  )}
+                  {ad.placements.map((code) => (
+                    <span
+                      key={code}
+                      className={`chip ${
+                        placementAccepts(code, ad.type) === false ? 'chip--warn' : ''
+                      }`}
+                      title={
+                        placementAccepts(code, ad.type) === false
+                          ? 'قالب این آگهی در این جایگاه نمایش داده نمی‌شود'
+                          : placementLabel(code)
+                      }
+                    >
+                      {placementLabel(code)}
+                    </span>
+                  ))}
+                  {ad.waitlistedPlacements.map((code) => (
+                    <span
+                      key={`wait-${code}`}
+                      className="chip chip--warn"
+                      title="در صف انتظار؛ با آزاد شدن ظرفیت خودکار فعال می‌شود"
+                    >
+                      {placementLabel(code)} · صف انتظار
+                    </span>
+                  ))}
+                </div>
+              </td>
+              <td>
+                <div className="table__cell-main">
+                  <span>{ad.campaign.name}</span>
+                  <Badge tone={CAMPAIGN_STATUS_TONE[ad.campaign.status]}>
+                    {CAMPAIGN_STATUS_LABELS[ad.campaign.status]}
+                  </Badge>
+                </div>
+              </td>
+              <td className="ads-dates">
+                <span>{formatDateTime(ad.campaign.startsAt)}</span>
+                <span className="table__meta">تا {formatDateTime(ad.campaign.endsAt)}</span>
+              </td>
+              <td>
+                <Badge tone={AD_STATE_TONE[ad.state]}>{AD_STATE_LABELS[ad.state]}</Badge>
+              </td>
+              <td className="mono">{formatNumber(ad.priority)}</td>
+              <td>
+                <div className="table__actions">
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPreviewAd(ad)}>
+                    پیش‌نمایش
+                  </button>
+                  {ad.state === 'archived' ? (
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      onClick={() => restoreAd.mutate(ad.id)}
+                      disabled={restoreAd.isPending}
+                    >
+                      بازیابی
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => openEdit(ad)}>
+                        ویرایش
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() =>
+                          updateAd.mutate({
+                            id: ad.id,
+                            payload: { isActive: !ad.isActive, version: ad.version },
+                          })
+                        }
+                        disabled={updateAd.isPending}
+                      >
+                        {ad.isActive ? 'خاموش' : 'فعال'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--danger btn--sm"
+                        onClick={() => setDeletingAd(ad)}
+                      >
+                        آرشیو
+                      </button>
+                    </>
+                  )}
+                </div>
+              </td>
+            </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
 
         <Pagination
@@ -436,33 +436,22 @@ export default function AdsPage() {
         onClose={() => setFormOpen(false)}
       />
 
-      <Modal
+      <ConfirmDialog
         open={Boolean(deletingAd)}
         title="آرشیو آگهی"
+        confirmLabel="آرشیو آگهی"
+        pendingLabel="در حال آرشیو…"
+        isPending={deleteAd.isPending}
+        error={deleteAd.error?.message}
+        onConfirm={() => deleteAd.mutate(deletingAd!.id, { onSuccess: () => setDeletingAd(null) })}
         onClose={() => setDeletingAd(null)}
-        footer={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setDeletingAd(null)}>
-              انصراف
-            </button>
-            <button
-              type="button"
-              className="btn btn--danger"
-              disabled={deleteAd.isPending}
-              onClick={() => deleteAd.mutate(deletingAd!.id, { onSuccess: () => setDeletingAd(null) })}
-            >
-              {deleteAd.isPending ? 'در حال آرشیو…' : 'آرشیو آگهی'}
-            </button>
-          </>
-        }
       >
         <p>
           آگهی «{deletingAd?.title || '(بدون عنوان)'}» بایگانی می‌شود و بلافاصله از همه جایگاه‌های
           سایت برداشته می‌شود؛ داده و گزارش‌های قبلی حفظ می‌شوند و بعداً قابل بازیابی است.
         </p>
         <p className="muted">گزارش نمایش و کلیک‌های قبلی حفظ می‌شود.</p>
-        <FormAlert>{deleteAd.error?.message}</FormAlert>
-      </Modal>
+      </ConfirmDialog>
 
       <Modal open={Boolean(previewAd)} title="پیش‌نمایش آگهی" size="lg" onClose={() => setPreviewAd(null)}>
         {previewAd && (

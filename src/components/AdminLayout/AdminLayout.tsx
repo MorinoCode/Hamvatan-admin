@@ -1,5 +1,6 @@
 import './AdminLayout.css'
 import { Outlet } from 'react-router-dom'
+import SectionTabs from '@/components/SectionTabs/SectionTabs'
 import Sidebar from '@/components/Sidebar/Sidebar'
 import Topbar from '@/components/Topbar/Topbar'
 
@@ -11,6 +12,7 @@ export default function AdminLayout() {
       <div className="admin-layout__main">
         <Topbar />
         <main className="admin-layout__content">
+          <SectionTabs />
           <Outlet />
         </main>
       </div>

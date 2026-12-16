@@ -98,7 +98,8 @@ export default function PlacementRow({ placement, saving, error, onSave }: Place
         <div className="table__actions">
           <button
             type="button"
-            className="btn btn--ghost btn--sm"
+            // تغییر ذخیره‌نشده: دکمه پررنگ می‌شود تا مدیر یادش نرود ذخیره کند.
+            className={`btn btn--sm ${dirty ? 'btn--primary' : 'btn--ghost'}`}
             disabled={!dirty || invalid || saving}
             onClick={() =>
               onSave({

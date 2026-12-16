@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import DataTable from '@/components/DataTable/DataTable'
 import CursorPagination from '@/components/Pagination/CursorPagination'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import PageHeader from '@/components/PageHeader/PageHeader'
@@ -68,6 +69,16 @@ const ACTION_LABELS: Record<string, string> = {
   'listing.takedown': 'برداشتن آگهی پس از گزارش تخلف',
 }
 
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'زمان', label: 'زمان' },
+  { key: 'کاربر', label: 'کاربر' },
+  { key: 'اقدام', label: 'اقدام' },
+  { key: 'موجودیت', label: 'موجودیت' },
+  { key: 'IP', label: 'IP' },
+  { key: 'actions', label: '' },
+]
+
 export default function AuditPage() {
   useDocumentTitle('تاریخچه تغییرات')
   const [entityType, setEntityType] = useState('')
@@ -97,7 +108,7 @@ export default function AuditPage() {
     <div className="stack">
       <PageHeader
         title="تاریخچه تغییرات"
-        description="هر تغییر مدیریتی با کاربر، زمان، IP و مقدار قبل/بعد ثبت می‌شود. این تاریخچه فقط افزودنی است و از پنل قابل ویرایش نیست."
+        description="هر تغییری که کسی در پنل می‌دهد این‌جا ثبت می‌شود: چه کسی، کی، و چه چیزی قبل و بعد از تغییر بود. این فهرست قابل ویرایش یا پاک‌کردن نیست."
       />
 
       <div className="panel toolbar">
@@ -131,69 +142,55 @@ export default function AuditPage() {
               <p className="panel__hint">{formatNumber(items.length)} رویداد در این صفحه</p>
             </div>
           </div>
-          <div className="table-wrap">
-            <table className="table">
-            <thead>
-              <tr>
-                <th>زمان</th>
-                <th>کاربر</th>
-                <th>اقدام</th>
-                <th>موجودیت</th>
-                <th>IP</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <DataTable columns={TABLE_COLUMNS}>
               {items.map((entry) => (
                 <tr key={entry.id}>
-                  <td>{formatDateTime(entry.createdAt)}</td>
-                  <td>
-                    {entry.actor ? (
-                      <div className="table__cell-main">
-                        <span>{entry.actor.name}</span>
-                        <span className="table__meta" dir="ltr">{entry.actor.email}</span>
-                      </div>
-                    ) : (
-                      <span className="muted">سیستم</span>
-                    )}
-                  </td>
-                  <td>{ACTION_LABELS[entry.action] ?? entry.action}</td>
-                  <td>
-                    {entry.entityType} #{entry.entityId ?? '—'}
-                  </td>
-                  <td dir="ltr">{entry.ipAddress ?? '—'}</td>
-                  <td>
-                    <div className="table__actions">
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
-                        onClick={() => setExpanded(expanded === entry.id ? null : entry.id)}
-                      >
-                        {expanded === entry.id ? 'بستن' : 'جزئیات'}
-                      </button>
-                    </div>
-                  </td>
+            <td>{formatDateTime(entry.createdAt)}</td>
+            <td>
+              {entry.actor ? (
+                <div className="table__cell-main">
+                  <span>{entry.actor.name}</span>
+                  <span className="table__meta" dir="ltr">{entry.actor.email}</span>
+                </div>
+              ) : (
+                <span className="muted">سیستم</span>
+              )}
+            </td>
+            <td>{ACTION_LABELS[entry.action] ?? entry.action}</td>
+            <td>
+              {entry.entityType} #{entry.entityId ?? '—'}
+            </td>
+            <td dir="ltr">{entry.ipAddress ?? '—'}</td>
+            <td>
+              <div className="table__actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => setExpanded(expanded === entry.id ? null : entry.id)}
+                >
+                  {expanded === entry.id ? 'بستن' : 'جزئیات'}
+                </button>
+              </div>
+            </td>
                 </tr>
               ))}
               {expanded && (
                 <tr>
-                  <td colSpan={6}>
-                    <div className="audit-detail" dir="ltr">
-                      <div>
-                        <strong>before</strong>
-                        <pre>{JSON.stringify(items.find((item) => item.id === expanded)?.before, null, 2)}</pre>
-                      </div>
-                      <div>
-                        <strong>after</strong>
-                        <pre>{JSON.stringify(items.find((item) => item.id === expanded)?.after, null, 2)}</pre>
-                      </div>
-                    </div>
-                  </td>
+            <td colSpan={6}>
+              <div className="audit-detail" dir="ltr">
+                <div>
+                  <strong>before</strong>
+                  <pre>{JSON.stringify(items.find((item) => item.id === expanded)?.before, null, 2)}</pre>
+                </div>
+                <div>
+                  <strong>after</strong>
+                  <pre>{JSON.stringify(items.find((item) => item.id === expanded)?.after, null, 2)}</pre>
+                </div>
+              </div>
+            </td>
                 </tr>
               )}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         </div>
       )}
 

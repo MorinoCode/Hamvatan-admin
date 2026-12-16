@@ -1,6 +1,36 @@
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type ProxyOptions } from 'vite'
+
+const API_PROXY_TARGET = process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000'
+
+function createApiProxy(target: string): ProxyOptions {
+  let lastLoggedAt = 0
+  return {
+    target,
+    changeOrigin: false,
+    configure(proxy) {
+      proxy.on('error', (error, req, res) => {
+        const now = Date.now()
+        if (now - lastLoggedAt > 5000) {
+          lastLoggedAt = now
+          console.warn(
+            `[vite-proxy] Backend at ${target} is unreachable (${req.url ?? '/api'}): ${error.message}. Start backend with "npm --prefix backend run dev".`,
+          )
+        }
+        if ('writeHead' in res && !res.headersSent) {
+          res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' })
+          res.end(
+            JSON.stringify({
+              message: 'سرور API در دسترس نیست؛ لطفاً سرور backend را اجرا کنید.',
+              code: 'backend_unavailable',
+            }),
+          )
+        }
+      })
+    },
+  }
+}
 
 // پنل مدیریت اپ مستقل با همان استک فرانت‌اند است و روی پورت جدا اجرا می‌شود.
 // درخواست‌های /api از همان مسیر پروکسی می‌شوند تا کوکی نشست same-origin بماند.
@@ -20,10 +50,7 @@ export default defineConfig({
       ],
     },
     proxy: {
-      '/api': {
-        target: process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000',
-        changeOrigin: false,
-      },
+      '/api': createApiProxy(API_PROXY_TARGET),
     },
   },
   // پیش‌نمایش باندل ساخته‌شده هم مثل dev باید /api را به همان سرور پروکسی کند.
@@ -32,10 +59,7 @@ export default defineConfig({
     host: true,
     strictPort: true,
     proxy: {
-      '/api': {
-        target: process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000',
-        changeOrigin: false,
-      },
+      '/api': createApiProxy(API_PROXY_TARGET),
     },
   },
   build: {

@@ -1,15 +1,29 @@
 import { useMemo, useState } from 'react'
+import DataTable from '@/components/DataTable/DataTable'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import PlacementCalendar from '@/components/PlacementCalendar/PlacementCalendar'
+import PlacementCapacityGrid from '@/components/PlacementCapacityGrid/PlacementCapacityGrid'
 import PlacementRow from '@/components/PlacementRow/PlacementRow'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import { usePlacementCapacity, usePlacements, useUpdatePlacement } from '@/hooks/usePlacements'
 import { usePlacementCalendar } from '@/hooks/useAdOps'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { formatNumber } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import './PlacementsPage.css'
+
+// ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
+const TABLE_COLUMNS = [
+  { key: 'کد و قالب مجاز', label: 'کد و قالب مجاز' },
+  { key: 'صفحهٔ استفاده', label: 'صفحهٔ استفاده' },
+  { key: 'برچسب نمایشی', label: 'برچسب نمایشی' },
+  { key: 'سقف تعداد', label: 'سقف تعداد' },
+  { key: 'قیمت پایه (کرون)', label: 'قیمت پایه (کرون)' },
+  { key: 'زنده / کل آگهی', label: 'زنده / کل آگهی' },
+  { key: 'وضعیت', label: 'وضعیت' },
+  { key: 'actions', label: '' },
+]
 
 export default function PlacementsPage() {
   useDocumentTitle('جایگاه‌های تبلیغ')
@@ -30,7 +44,7 @@ export default function PlacementsPage() {
     <div className="stack">
       <PageHeader
         title="جایگاه‌های تبلیغ"
-        description="هر جایگاه با یک کد ثابت در کد سایت استفاده می‌شود. برچسب، سقف تعداد و فعال بودن را از اینجا تنظیم کنید؛ خود آگهی‌ها در تب «تبلیغات» مدیریت می‌شوند."
+        description="جاهایی از سایت که تبلیغ نشان می‌دهند. این‌جا فقط نام، حداکثر تعداد تبلیغ و روشن یا خاموش بودن هر جایگاه را تنظیم کنید؛ خود تبلیغ‌ها در تب «بنرها» هستند."
       />
 
       <FormAlert>{updatePlacement.error?.message}</FormAlert>
@@ -44,7 +58,7 @@ export default function PlacementsPage() {
       {placements.data?.length === 0 && (
         <EmptyState
           title="هنوز جایگاهی ثبت نشده"
-          description="جایگاه‌ها داده مرجع‌اند و با اجرای db/seed.sql ساخته می‌شوند."
+          description="جایگاه‌ها هنگام راه‌اندازی سایت ساخته می‌شوند. اگر این پیام را می‌بینید، به پشتیبان فنی خبر دهید."
         />
       )}
 
@@ -54,53 +68,40 @@ export default function PlacementsPage() {
             <div>
               <h2 className="panel__title">جایگاه‌ها</h2>
               <p className="panel__hint">
-                تغییر سقف تعداد، بلافاصله در پاسخ <span className="mono">GET /api/ads</span> اثر می‌گذارد.
+                بعد از هر تغییر «ذخیره» را بزنید؛ سایت حداکثر حدود یک دقیقه بعد به‌روز می‌شود.
               </p>
             </div>
           </div>
 
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>کد و قالب مجاز</th>
-                  <th>صفحهٔ استفاده</th>
-                  <th>برچسب نمایشی</th>
-                  <th>سقف تعداد</th>
-                  <th>قیمت پایه (کرون)</th>
-                  <th>زنده / کل آگهی</th>
-                  <th>وضعیت</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable columns={TABLE_COLUMNS}>
                 {placements.data?.map((placement) => (
-                  <PlacementRow
-                    // بعد از ذخیره، سرور منبع حقیقت است؛ کلید جدید ردیف را با داده تازه می‌سازد.
-                    key={`${placement.code}:${placement.label}:${placement.maxItems}:${placement.isActive}`}
-                    placement={placement}
-                    saving={updatePlacement.isPending && updatePlacement.variables?.code === placement.code}
-                    error={
-                      updatePlacement.variables?.code === placement.code
-                        ? updatePlacement.error?.message
-                        : undefined
-                    }
-                    onSave={(patch) => updatePlacement.mutate({ code: placement.code, patch })}
-                  />
+            <PlacementRow
+              // بعد از ذخیره، سرور منبع حقیقت است؛ کلید جدید ردیف را با داده تازه می‌سازد.
+              key={`${placement.code}:${placement.label}:${placement.maxItems}:${placement.isActive}`}
+              placement={placement}
+              saving={updatePlacement.isPending && updatePlacement.variables?.code === placement.code}
+              error={
+                updatePlacement.variables?.code === placement.code
+                  ? updatePlacement.error?.message
+                  : undefined
+              }
+              onSave={(patch) => updatePlacement.mutate({ code: placement.code, patch })}
+            />
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         </section>
       )}
 
       <section className="panel">
         <div className="panel__head">
           <div>
-            <h2 className="panel__title">ظرفیت جایگاه‌ها</h2>
+            <h2 className="panel__title">جای خالی جایگاه‌ها در روزهای آینده</h2>
             <p className="panel__hint">
-              هر خانه یک روز است؛ خانه پر یعنی جایگاه آن روز پر است و تأیید جدید ۴۰۹ می‌گیرد.
-              {capacity.data ? ` بازه: ${capacity.data.from} تا ${capacity.data.to}.` : ''}
+              قبل از تأیید یک درخواست تبلیغ این‌جا ببینید جایگاهِ موردنظر در آن روزها جا دارد یا نه.
+              هر مربع یک روز است؛ ماوس را روی مربع ببرید تا تاریخ و تعداد رزرو را ببینید.
+              {capacity.data
+                ? ` بازهٔ نمایش: ${formatDate(capacity.data.from)} تا ${formatDate(capacity.data.to)}.`
+                : ''}
             </p>
           </div>
           <div className="capacity-range">
@@ -111,8 +112,12 @@ export default function PlacementsPage() {
                 className="field__control"
                 type="date"
                 dir="ltr"
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
+                value={from || capacity.data?.from || ''}
+                onChange={(event) => {
+                  setFrom(event.target.value)
+                  // تاریخ دوم هنوز همان پیش‌فرض است؛ ثابتش می‌کنیم تا بازه کامل شود.
+                  if (!to && capacity.data) setTo(capacity.data.to)
+                }}
               />
             </label>
             <label className="field" htmlFor="capacity-to">
@@ -122,8 +127,11 @@ export default function PlacementsPage() {
                 className="field__control"
                 type="date"
                 dir="ltr"
-                value={to}
-                onChange={(event) => setTo(event.target.value)}
+                value={to || capacity.data?.to || ''}
+                onChange={(event) => {
+                  setTo(event.target.value)
+                  if (!from && capacity.data) setFrom(capacity.data.from)
+                }}
               />
             </label>
             <button
@@ -134,7 +142,7 @@ export default function PlacementsPage() {
                 setTo('')
               }}
             >
-              بازه پیش‌فرض
+              ۳۰ روز آینده
             </button>
           </div>
         </div>
@@ -144,39 +152,18 @@ export default function PlacementsPage() {
           <FormAlert>دریافت پیش‌بینی ظرفیت ممکن نشد: {(capacity.error as Error).message}</FormAlert>
         )}
 
-        {capacity.data && (
-          <div className="capacity-list">
-            {capacity.data.placements.map((item) => (
-              <div className="capacity-row" key={item.code}>
-                <div className="capacity-row__head">
-                  <strong>{item.label}</strong>
-                  <span className="muted">
-                    اوج {formatNumber(item.peakBooked)} از {formatNumber(item.maxItems)} ·{' '}
-                    {formatNumber(item.fullDays)} روز پر
-                  </span>
-                </div>
-                <div className="capacity-days" aria-label={`ظرفیت ${item.label}`}>
-                  {item.days.map((day) => (
-                    <span
-                      key={day.date}
-                      className={`capacity-day${day.full ? ' is-full' : day.booked > 0 ? ' is-partial' : ''}`}
-                      title={`${day.date} — ${formatNumber(day.booked)} از ${formatNumber(item.maxItems)}`}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        {capacity.data && <PlacementCapacityGrid placements={capacity.data.placements} />}
       </section>
 
       <section className="panel">
         <div className="panel__head">
           <div>
-            <h2 className="panel__title">تقویم جایگاه‌ها</h2>
+            <h2 className="panel__title">کدام کمپین کجا و تا کی؟</h2>
             <p className="panel__hint">
-              هر نوار یک کمپین فعال است؛ اگر ردیفی بیش از ظرفیتش نوار داشته باشد، تأیید جدید رد می‌شود.
-              {calendar.data ? ` بازه: ${calendar.data.from} تا ${calendar.data.to}.` : ''}
+              هر نوار رنگی یک کمپین است و طولش نشان می‌دهد تا کی در آن جایگاه دیده می‌شود.
+              {calendar.data
+                ? ` بازهٔ نمایش: ${formatDate(calendar.data.from)} تا ${formatDate(calendar.data.to)}.`
+                : ''}
             </p>
           </div>
         </div>
@@ -190,9 +177,10 @@ export default function PlacementsPage() {
       <section className="placements-note">
         <h2>نکته‌ها</h2>
         <ul>
-          <li>کد جایگاه قرارداد بین سایت، API و پنل است و قابل تغییر نیست؛ فقط برچسب تغییر می‌کند.</li>
-          <li>غیرفعال‌کردن یک جایگاه، درخواست‌های آن جایگاه را ۴۰۴ می‌کند و سایت آن بخش را خالی نشان می‌دهد.</li>
-          <li>آگهی با قالبی که جایگاه نمی‌پذیرد، در سایت رندر نمی‌شود؛ در فرم آگهی هشدار داده می‌شود.</li>
+          <li>کد جایگاه (مثل news-top) ثابت است و عوض نمی‌شود؛ فقط نام نمایشی را می‌توانید تغییر دهید.</li>
+          <li>اگر جایگاهی را غیرفعال کنید و ذخیره بزنید، آن قسمت کلاً از سایت حذف می‌شود؛ نه تبلیغی نشان داده می‌شود و نه کادر «اینجا جای تبلیغ شماست».</li>
+          <li>جایگاه فعالِ بدون تبلیغ، کادر «اینجا جای تبلیغ شماست» را نشان می‌دهد تا مشتری تازه جذب کند.</li>
+          <li>هر جایگاه فقط بعضی قالب‌ها (بنر، کارت، لینک) را می‌پذیرد؛ فرم بنر در این مورد هشدار می‌دهد.</li>
         </ul>
       </section>
     </div>

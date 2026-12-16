@@ -466,7 +466,18 @@ export interface DashboardStats {
     clicks30d: number
     ctr: number
   }
+  /** کارهای منتظر تصمیم؛ نسخه‌های قدیمی API این فیلد را ندارند. */
+  attention?: AttentionCounts
   placements: AdminPlacement[]
+}
+
+export interface AttentionCounts {
+  adRequests: number
+  listings: number
+  contentReports: number
+  failedEmails: number
+  /** خبرهای ابزار خودکار که منتظر تأیید/رد هستند. */
+  pendingNews: number
 }
 
 // ---------- تیم، تاریخچه و گزارش ----------
@@ -786,7 +797,19 @@ export interface AdRequestConflicts {
 
 // ---------- اخبار ----------
 
-export type NewsStatus = 'draft' | 'published' | 'archived'
+/** pending/rejected: صف بازبینی خبرهای ابزار دریافت خودکار. */
+export type NewsStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'archived'
+
+/** اطلاعات خبرِ ابزار دریافت خودکار (فرستنده و اصل خبر، برای بازبینی ترجمه). */
+export interface AdminNewsIngest {
+  clientName: string | null
+  externalId: string
+  sourceName: string | null
+  originalLanguage: string | null
+  originalTitle: string | null
+  originalPublishedAt: string | null
+  imageCredit: string | null
+}
 
 /** همان ردیف news_articles که صفحه /news از ویو published_news می‌خواند. */
 export interface AdminNews {
@@ -814,6 +837,11 @@ export interface AdminNews {
   publishedAt: string | null
   createdAt: string
   updatedAt: string
+  /** فقط برای خبر ابزار خودکار پر است. */
+  ingest?: AdminNewsIngest | null
+  /** دلیل رد در صف بازبینی. */
+  reviewNote?: string | null
+  reviewedAt?: string | null
 }
 
 export interface AdminNewsPayload {
@@ -1045,4 +1073,36 @@ export interface SearchGapReport {
   totals: SearchGapCounts
   scopes: Array<{ scope: SearchScope } & SearchGapCounts>
   items: SearchGapRow[]
+}
+
+// ---------- ابزارهای دریافت خودکار خبر ----------
+
+export interface IngestClient {
+  id: string
+  name: string
+  /** چند نویسهٔ اول کلید، فقط برای تشخیص؛ کلید کامل هرگز دوباره نشان داده نمی‌شود. */
+  keyPrefix: string
+  isActive: boolean
+  autoPublish: boolean
+  createdAt: string
+  lastUsedAt: string | null
+  revokedAt: string | null
+  pendingCount: number
+  totalCount: number
+}
+
+export interface IngestClientList {
+  items: IngestClient[]
+}
+
+export interface CreatedIngestClient {
+  client: IngestClient
+  /** کلید خام؛ فقط همین یک بار برمی‌گردد. */
+  key: string
+}
+
+export interface IngestClientPatch {
+  name?: string
+  isActive?: boolean
+  autoPublish?: boolean
 }

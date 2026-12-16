@@ -224,7 +224,7 @@ describe('ClassifiedFormModal', () => {
     expect(screen.getByText('عنوان باید حداقل ۳ نویسه باشد')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText(/^عنوان آگهی/), { target: { value: 'x'.repeat(121) } })
-    fireEvent.change(screen.getByLabelText('نشانی (slug)', { exact: false }), { target: { value: 'Bad Slug' } })
+    fireEvent.change(screen.getByLabelText('نشانی صفحه (به انگلیسی)', { exact: false }), { target: { value: 'Bad Slug' } })
     fireEvent.change(screen.getByLabelText('توضیحات آگهی', { exact: false }), { target: { value: 'short' } })
     fireEvent.change(screen.getByLabelText('ارز', { exact: false }), { target: { value: 'SE' } })
     fireEvent.change(screen.getByLabelText('مبلغ', { exact: false }), { target: { value: '-1' } })
@@ -298,14 +298,14 @@ describe('BusinessFormModal', () => {
   it('نام را به slug تبدیل می‌کند و همه خطاها را نشان می‌دهد', () => {
     render(<BusinessFormModal open business={null} options={options} onClose={vi.fn()} />)
     fireEvent.change(screen.getByLabelText(/^نام کسب‌وکار/), { target: { value: 'A B' } })
-    expect(screen.getByLabelText('نشانی (slug)', { exact: false })).toHaveValue('a-b')
+    expect(screen.getByLabelText('نشانی صفحه (به انگلیسی)', { exact: false })).toHaveValue('a-b')
     fireEvent.change(screen.getByLabelText(/^نام کسب‌وکار/), { target: { value: 'a' } })
-    fireEvent.change(screen.getByLabelText('نشانی (slug)', { exact: false }), { target: { value: 'Bad Slug' } })
+    fireEvent.change(screen.getByLabelText('نشانی صفحه (به انگلیسی)', { exact: false }), { target: { value: 'Bad Slug' } })
     fireEvent.change(screen.getByLabelText('یک‌خطی معرفی', { exact: false }), { target: { value: 'x'.repeat(161) } })
-    fireEvent.change(screen.getByLabelText('متن معرفی (profile copy)', { exact: false }), { target: { value: 'x'.repeat(5001) } })
+    fireEvent.change(screen.getByLabelText('متن معرفی', { exact: false }), { target: { value: 'x'.repeat(5001) } })
     fireEvent.change(screen.getByLabelText('ایمیل تماس', { exact: false }), { target: { value: 'bad' } })
     fireEvent.change(screen.getByLabelText('تلفن تماس', { exact: false }), { target: { value: 'x' } })
-    fireEvent.change(screen.getByLabelText('نشانی وب‌سایت (بک‌لینک)', { exact: false }), { target: { value: 'ftp://a' } })
+    fireEvent.change(screen.getByLabelText('نشانی وب‌سایت', { exact: false }), { target: { value: 'ftp://a' } })
     fireEvent.change(screen.getByLabelText('یا نشانی لوگو', { exact: false }), { target: { value: 'bad-logo' } })
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره کسب‌وکار' }))
     expect(screen.getByText('نام کسب‌وکار باید حداقل ۲ نویسه باشد')).toBeInTheDocument()
@@ -449,7 +449,7 @@ describe('حالت‌های تعاملی باقی‌مانده فرم‌ها', (
         onClose={onClose}
       />,
     )
-    fireEvent.change(screen.getByLabelText('نشانی (slug)', { exact: false }), { target: { value: 'ok' } })
+    fireEvent.change(screen.getByLabelText('نشانی صفحه (به انگلیسی)', { exact: false }), { target: { value: 'ok' } })
     fireEvent.change(screen.getByLabelText('دسته‌بندی', { exact: false }), { target: { value: '' } })
     fireEvent.change(screen.getByLabelText('شهر', { exact: false }), { target: { value: '' } })
     fireEvent.change(screen.getByLabelText('نام تماس', { exact: false }), { target: { value: 'نام' } })

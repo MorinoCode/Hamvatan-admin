@@ -2,12 +2,23 @@
   display: grid;
   gap: 0.35rem;
   overflow-x: auto;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.placement-calendar__none {
+  color: var(--text-500);
+  font-size: 0.88rem;
+}
+
+.placement-calendar__toggle {
+  justify-self: start;
+  margin-top: var(--space-2);
 }
 
 .placement-calendar__axis {
   position: relative;
   height: 1.4rem;
-  margin-inline-start: 11rem;
+  margin-inline-start: 14rem;
   border-bottom: 1px solid var(--border);
   font-size: 0.7rem;
   color: var(--muted);
@@ -20,7 +31,7 @@
 
 .placement-calendar__row {
   display: grid;
-  grid-template-columns: 10rem 1fr;
+  grid-template-columns: 13rem 1fr;
   gap: 0.75rem;
   align-items: start;
 }

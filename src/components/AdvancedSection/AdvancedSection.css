@@ -1,0 +1,23 @@
+/* بخش جمع‌شونده فیلدهای اختیاری فرم‌ها */
+.advanced-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.advanced-section__summary {
+  cursor: pointer;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  color: var(--text-700);
+  border-radius: var(--radius-sm);
+}
+
+.advanced-section__summary:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.advanced-section__body {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}

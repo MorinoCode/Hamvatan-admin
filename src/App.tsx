@@ -12,6 +12,8 @@ const DashboardPage = lazy(() => import('@/pages/DashboardPage/DashboardPage'))
 const AdRequestsPage = lazy(() => import('@/pages/AdRequestsPage/AdRequestsPage'))
 const ListingsPage = lazy(() => import('@/pages/ListingsPage/ListingsPage'))
 const ContentReportsPage = lazy(() => import('@/pages/ContentReportsPage/ContentReportsPage'))
+const NewsReviewPage = lazy(() => import('@/pages/NewsReviewPage/NewsReviewPage'))
+const IngestClientsPage = lazy(() => import('@/pages/IngestClientsPage/IngestClientsPage'))
 const NewsPage = lazy(() => import('@/pages/NewsPage/NewsPage'))
 const JobsPage = lazy(() => import('@/pages/JobsPage/JobsPage'))
 const ClassifiedsPage = lazy(() => import('@/pages/ClassifiedsPage/ClassifiedsPage'))
@@ -161,6 +163,22 @@ export default function App() {
               element={
                 <RequireAdmin path={ROUTE_PATTERNS.searchGaps}>
                   <SearchGapsPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path={ROUTE_PATTERNS.newsReview}
+              element={
+                <RequireAdmin path={ROUTE_PATTERNS.newsReview}>
+                  <NewsReviewPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path={ROUTE_PATTERNS.ingestClients}
+              element={
+                <RequireAdmin path={ROUTE_PATTERNS.ingestClients}>
+                  <IngestClientsPage />
                 </RequireAdmin>
               }
             />

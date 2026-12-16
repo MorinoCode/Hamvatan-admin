@@ -17,7 +17,7 @@ function isoDay(offsetDays: number) {
 }
 
 export default function ReportsPage() {
-  useDocumentTitle('گزارش تبلیغات')
+  useDocumentTitle('آمار تبلیغات')
   const [from, setFrom] = useState(isoDay(29))
   const [to, setTo] = useState(isoDay(0))
   const report = useAdReport({ from, to })
@@ -62,8 +62,8 @@ export default function ReportsPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="گزارش تبلیغات"
-        description="نمایش و کلیک کمپین‌ها از آمار روزانه محاسبه می‌شود. برای روزهای گذشته، rollup روزانه باید اجرا شده باشد."
+        title="آمار تبلیغات"
+        description="هر تبلیغ چند بار دیده شده و چند بار رویش کلیک شده. این گزارش را می‌توانید برای مشتری بفرستید. آمار هر روز یک بار به‌روز می‌شود."
       />
 
       <div className="panel toolbar">
