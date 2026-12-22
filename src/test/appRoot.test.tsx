@@ -17,8 +17,11 @@ vi.mock('@/pages/PlacementsPage/PlacementsPage', () => ({ default: () => <div>ج
 vi.mock('@/pages/TeamPage/TeamPage', () => ({ default: () => <div>تیم</div> }))
 vi.mock('@/pages/AuditPage/AuditPage', () => ({ default: () => <div>تاریخچه</div> }))
 vi.mock('@/pages/OutboxPage/OutboxPage', () => ({ default: () => <div>صندوق</div> }))
+vi.mock('@/pages/PushPage/PushPage', () => ({ default: () => <div>صفحه پوش</div> }))
 vi.mock('@/pages/ReportsPage/ReportsPage', () => ({ default: () => <div>گزارش</div> }))
 vi.mock('@/pages/SearchGapsPage/SearchGapsPage', () => ({ default: () => <div>شکاف</div> }))
+vi.mock('@/pages/NewsReviewPage/NewsReviewPage', () => ({ default: () => <div>بازبینی خبر</div> }))
+vi.mock('@/pages/IngestClientsPage/IngestClientsPage', () => ({ default: () => <div>کلاینت‌های ورودی</div> }))
 vi.mock('@/pages/NotFoundPage/NotFoundPage', () => ({ default: () => <div>پیدا نشد</div> }))
 
 vi.mock('@/components/ErrorBoundary/ErrorBoundary', () => ({
@@ -56,8 +59,11 @@ describe('App routes', () => {
       ['/team', 'تیم'],
       ['/audit', 'تاریخچه'],
       ['/notifications', 'صندوق'],
+      ['/push', 'صفحه پوش'],
       ['/reports', 'گزارش'],
       ['/search-gaps', 'شکاف'],
+      ['/news-review', 'بازبینی خبر'],
+      ['/ingest-clients', 'کلاینت‌های ورودی'],
     ]
     for (const [path, text] of routes) {
       const { unmount } = render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)

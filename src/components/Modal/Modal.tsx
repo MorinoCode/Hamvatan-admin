@@ -39,14 +39,15 @@ export default function Modal({ open, title, description, onClose, children, foo
     // باید کاربر کیبورد/screen reader را همان‌جا برگرداند، نه ابتدای صفحه.
     if (document.activeElement instanceof HTMLElement) openerRef.current = document.activeElement
 
-    const dialog = dialogRef.current
+    // پورتال هم‌زمان رندر می‌شود؛ وقتی open است ref پیش از اجرای افکت پر شده.
+    const dialog = dialogRef.current!
     const focusables = () => [
-      ...(dialog?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
+      ...dialog.querySelectorAll<HTMLElement>(FOCUSABLE),
     ]
 
     // اولین کنترل دیالوگ فوکوس می‌گیرد تا Tab از پشت صفحه شروع نشود.
-    const first = focusables()[0]
-    ;(first ?? dialog)?.focus()
+    // دکمهٔ «بستن» هدر همیشه هست، پس اولین کنترل وجود دارد.
+    focusables()[0].focus()
 
     // پشت دیالوگ inert می‌شود تا کلیک/فوکوس ماوس و screen reader به آن نرسد.
     const root = document.getElementById('root')
@@ -58,7 +59,7 @@ export default function Modal({ open, title, description, onClose, children, foo
         onCloseRef.current()
         return
       }
-      if (event.key !== 'Tab' || !dialog) return
+      if (event.key !== 'Tab') return
 
       const items = focusables()
       if (!items.length) {

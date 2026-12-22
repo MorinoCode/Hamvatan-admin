@@ -19,6 +19,7 @@ const s = vi.hoisted(() => {
     'updateAdRequestContent',
     'updateAdRequestMeta',
     'fetchAdRequestAssignees',
+    'fetchAdRequestCapacity',
     'assignAdRequestFairly',
     'bulkAdRequests',
     'fetchPlacements',
@@ -87,6 +88,7 @@ import {
   useAdminAdRequests,
   useAdminAdRequestsCursor,
   useAdRequestAssignees,
+  useAdRequestCapacity,
   useApproveAdRequest,
   useAssignAdRequestFairly,
   useBulkAdRequests,
@@ -153,6 +155,13 @@ describe('query hooks call the service and expose data', () => {
     const cursor = renderHook(() => useAdminAdRequestsCursor({ cursor: 'c' }), { wrapper })
     await waitFor(() => expect(cursor.result.current.isSuccess).toBe(true))
     expect(s.fetchAdRequestsCursor).toHaveBeenCalledWith({ cursor: 'c' })
+  })
+
+  it('ظرفیت جایگاه‌های درخواست تبلیغات', async () => {
+    s.fetchAdRequestCapacity.mockResolvedValue({ placements: [] })
+    const { result } = renderHook(() => useAdRequestCapacity(), { wrapper })
+    await waitFor(() => expect(result.current.data).toEqual({ placements: [] }))
+    expect(s.fetchAdRequestCapacity).toHaveBeenCalledTimes(1)
   })
 
   it('واگذارده‌شدگان', async () => {

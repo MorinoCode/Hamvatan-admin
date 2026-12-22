@@ -168,6 +168,13 @@ describe('NewsReviewPage', () => {
     expect(within(card).getByRole('button', { name: 'در حال انتشار…' })).toBeDisabled()
     act(() => m.approve.mock.calls[0][1].onSettled())
 
+    fireEvent.click(within(card).getByRole('button', { name: 'انتشار + پوش' }))
+    expect(m.approve).toHaveBeenCalledWith(
+      { id: '11', sendPush: true, pushScope: 'category' },
+      expect.objectContaining({ onSettled: expect.any(Function) }),
+    )
+    act(() => m.approve.mock.calls[1][1].onSettled())
+
     fireEvent.click(within(card).getByRole('button', { name: 'ویرایش' }))
     expect(screen.getByRole('dialog')).toHaveTextContent('ویرایش قانون تازهٔ اقامت کاری')
     fireEvent.click(screen.getByRole('button', { name: 'بستن فرم' }))
@@ -216,7 +223,38 @@ describe('NewsReviewPage', () => {
   })
 })
 
+describe('NewsReviewPage — داده‌های ناقص', () => {
+  it('زبان اصلی خالی را «—» و alt خالی کاور را رشتهٔ خالی نشان می‌دهد', () => {
+    const bare = { ...pending, imageAlt: null, ingest: { ...pending.ingest, originalLanguage: null } }
+    m.useAdminNews.mockReturnValue({ data: { items: [bare], total: 1 }, isPending: false, isError: false })
+    renderReview()
+    expect(screen.getByText('زبان اصلی: —')).toBeInTheDocument()
+    // تصویر با alt خالی نقش presentation دارد
+    expect(document.querySelector('img.review-card__cover')).toHaveAttribute('alt', '')
+  })
+})
+
 describe('IngestClientsPage', () => {
+  it('کلید فعال با انتشار خودکار روشن، دکمهٔ خاموش کردن دارد و patch معکوس می‌فرستد', () => {
+    const base = m.useIngestClients()
+    m.useIngestClients.mockReturnValue({
+      ...base,
+      data: { items: [{ ...base.data.items[0], autoPublish: true }] },
+    })
+    renderClients()
+    fireEvent.click(screen.getByRole('button', { name: 'خاموش کردن انتشار خودکار' }))
+    expect(m.update).toHaveBeenCalledWith({ id: '1', patch: { autoPublish: false } })
+  })
+
+  it('انصراف در پنجرهٔ باطل کردن، بدون فراخوانی update آن را می‌بندد', () => {
+    renderClients()
+    fireEvent.click(screen.getByRole('button', { name: 'باطل کردن' }))
+    expect(screen.getByRole('button', { name: 'باطل کن' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'انصراف' }))
+    expect(screen.queryByRole('button', { name: 'باطل کن' })).not.toBeInTheDocument()
+    expect(m.update).not.toHaveBeenCalled()
+  })
+
   it('ابزارها را با وضعیت و شمارش نشان می‌دهد و کلید باطل‌شده دکمه ندارد', () => {
     renderClients()
     const active = screen.getByText('ربات خبر').closest('tr')!

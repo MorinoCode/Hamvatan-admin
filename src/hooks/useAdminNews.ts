@@ -64,12 +64,17 @@ export function useDeleteNews() {
   })
 }
 
-/** صف بازبینی: تأیید و انتشار خبر ابزار خودکار. */
+/** صف بازبینی: تأیید و انتشار خبر ابزار خودکار (با گزینهٔ ارسال پوش). */
 export function useApproveNews() {
   const invalidate = useInvalidateAdminData()
 
   return useMutation({
-    mutationFn: (id: AdminNews['id']) => approveNews(id),
+    mutationFn: (
+      arg: AdminNews['id'] | { id: AdminNews['id']; sendPush?: boolean; pushScope?: 'category' | 'urgent' },
+    ) =>
+      typeof arg === 'string'
+        ? approveNews(arg)
+        : approveNews(arg.id, { sendPush: arg.sendPush, pushScope: arg.pushScope }),
     onSuccess: invalidate,
   })
 }

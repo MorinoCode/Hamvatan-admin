@@ -49,7 +49,7 @@ function AdPreviewCard({ ad }: { ad: AdminAd }) {
       {ad.description && <p>{ad.description}</p>}
       <span className="chip">{ad.sponsor || ad.advertiser.name}</span>
       {safeHttpUrl(ad.targetUrl) ? (
-        <a href={safeHttpUrl(ad.targetUrl) ?? undefined} target="_blank" rel="noopener noreferrer" dir="ltr">
+        <a href={safeHttpUrl(ad.targetUrl)!} target="_blank" rel="noopener noreferrer" dir="ltr">
           {ad.ctaLabel || ad.targetUrl}
         </a>
       ) : (

@@ -46,3 +46,13 @@ describe('visiblePlacementCapacity', () => {
     expect(input.map((item) => item.code)).toEqual(['x', 'y'])
   })
 })
+
+describe('visiblePlacementCapacity tie-breaks', () => {
+  it('با full و pending برابر، بر اساس کد مرتب می‌کند', () => {
+    const result = visiblePlacementCapacity([
+      row('b-slot', { pending: 2 }),
+      row('a-slot', { pending: 2 }),
+    ])
+    expect(result.map((item) => item.code)).toEqual(['a-slot', 'b-slot'])
+  })
+})

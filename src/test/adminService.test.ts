@@ -60,6 +60,11 @@ describe('adminService endpoints', () => {
     })
   })
 
+  it('ظرفیت جایگاه‌های درخواست تبلیغات', async () => {
+    await service.fetchAdRequestCapacity()
+    expect(get).toHaveBeenCalledWith('/admin/ad-requests/capacity')
+  })
+
   it('درخواست‌های تبلیغات', async () => {
     await service.fetchAdRequests({ status: 'pending' })
     expect(get).toHaveBeenCalledWith('/admin/ad-requests', { params: { status: 'pending' } })

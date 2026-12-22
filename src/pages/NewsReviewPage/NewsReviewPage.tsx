@@ -64,9 +64,12 @@ export default function NewsReviewPage() {
   const items = news.data?.items ?? []
   const total = news.data?.total ?? 0
 
-  const runApprove = (item: AdminNews) => {
+  const runApprove = (item: AdminNews, withPush = false) => {
     setApprovingId(item.id)
-    approve.mutate(item.id, { onSettled: () => setApprovingId(null) })
+    approve.mutate(
+      withPush ? { id: item.id, sendPush: true, pushScope: 'category' } : item.id,
+      { onSettled: () => setApprovingId(null) },
+    )
   }
 
   const closeReject = () => {
@@ -156,6 +159,14 @@ export default function NewsReviewPage() {
                     onClick={() => runApprove(item)}
                   >
                     {approvingId === item.id ? 'در حال انتشار…' : 'تأیید و انتشار'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    disabled={approvingId === item.id}
+                    onClick={() => runApprove(item, true)}
+                  >
+                    انتشار + پوش
                   </button>
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(item)}>
                     ویرایش

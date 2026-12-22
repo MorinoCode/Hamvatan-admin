@@ -109,6 +109,8 @@ function NewsForm({
   const coverInputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<NewsStatus>(item?.status ?? 'draft')
   const [publishedAt, setPublishedAt] = useState(toLocalInput(item?.publishedAt ?? null))
+  const [sendPush, setSendPush] = useState(false)
+  const [pushScope, setPushScope] = useState<'category' | 'urgent'>('category')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
 
   // بخش «تنظیمات بیشتر» وقتی باز می‌شود که فیلدی داخلش خطا دارد یا خبر ویرایشی
@@ -231,7 +233,7 @@ function NewsForm({
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
-    const payload = buildNewsPayload({
+    const basePayload = buildNewsPayload({
       title, 
       slug, 
       categorySlug, 
@@ -248,6 +250,11 @@ function NewsForm({
       status, 
       publishedAt,
     })
+
+    const payload =
+      status === 'published' && sendPush
+        ? { ...basePayload, sendPush: true, pushScope }
+        : basePayload
 
     const onSuccess = () => onClose()
     const onError = (mutationError: unknown) => {
@@ -576,6 +583,32 @@ function NewsForm({
             />
           </AdvancedSection>
         </div>
+
+        {status === 'published' && (
+          <div className="form-grid--full news-push-box">
+            <label className="news-push-box__check" htmlFor="news-send-push">
+              <input
+                id="news-send-push"
+                type="checkbox"
+                checked={sendPush}
+                onChange={(event) => setSendPush(event.target.checked)}
+              />
+              <span>ارسال پوش نوتیفیکیشن هنگام انتشار خبر به موبایل و مرورگر</span>
+            </label>
+            {sendPush && (
+              <SelectField
+                id="news-push-scope"
+                label="گسترهٔ ارسال پوش"
+                value={pushScope}
+                onChange={(event) => setPushScope(event.target.value as 'category' | 'urgent')}
+                options={[
+                  { value: 'category', label: 'فقط مشترکان این دسته و همه‌چیز' },
+                  { value: 'urgent', label: 'خبر فوری (تمام مشترکان بخش اخبار)' },
+                ]}
+              />
+            )}
+          </div>
+        )}
 
         <div className="form-grid--full">
           <p className="field__hint">

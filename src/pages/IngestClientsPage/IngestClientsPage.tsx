@@ -58,10 +58,9 @@ export default function IngestClientsPage() {
       },
     )
 
-  const copyKey = async () => {
-    if (!created) return
+  const copyKey = async (key: string) => {
     try {
-      await navigator.clipboard.writeText(created.key)
+      await navigator.clipboard.writeText(key)
       setCopied(true)
     } catch {
       setCopied(false)
@@ -91,7 +90,7 @@ export default function IngestClientsPage() {
               {created.key}
             </code>
             <div>
-              <button type="button" className="btn btn--primary btn--sm" onClick={copyKey}>
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => copyKey(created.key)}>
                 {copied ? 'کپی شد' : 'کپی کلید'}
               </button>
             </div>

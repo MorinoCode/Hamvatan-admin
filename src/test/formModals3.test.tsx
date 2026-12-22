@@ -347,6 +347,27 @@ describe('حالت‌های تعاملی باقی‌مانده آگهی', () => 
   })
 })
 
+describe('باز بودن اولیهٔ تنظیمات بیشتر آگهی ویرایشی', () => {
+  const bare = { ...(ad as object), sponsor: '', ctaLabel: '', imageUrl: '', priority: 0 }
+  const detailsFor = (item: object) => {
+    render(<AdFormModal open ad={item as never} advertisers={advertisers} campaigns={campaigns} placements={placements} onClose={vi.fn()} />)
+    return document.querySelector('details.advanced-section') as HTMLDetailsElement
+  }
+
+  it('اگر هیچ فیلد پیشرفته‌ای مقدار ندارد، بسته می‌ماند', () => {
+    expect(detailsFor(bare).open).toBe(false)
+  })
+
+  it.each([
+    ['sponsor', 'اسپانسر'],
+    ['ctaLabel', 'کلیک'],
+    ['imageUrl', 'https://a.se/i.png'],
+    ['priority', 2],
+  ])('فقط با مقدار %s باز می‌شود', (key, value) => {
+    expect(detailsFor({ ...bare, [key]: value }).open).toBe(true)
+  })
+})
+
 describe('نبود دادهٔ ظرفیت', () => {
   it('فرم را با نبود جایگاه‌های ظرفیت باز می‌کند', () => {
     mocks.availability.mockReturnValue({ data: undefined, isPending: false })

@@ -139,7 +139,7 @@ export default function AdvertisersPage() {
                   {safeHttpUrl(advertiser.websiteUrl) && (
                     <a
                       className="advertisers__link mono"
-                      href={safeHttpUrl(advertiser.websiteUrl) ?? undefined}
+                      href={safeHttpUrl(advertiser.websiteUrl)!}
                       target="_blank"
                       rel="noopener noreferrer"
                     >

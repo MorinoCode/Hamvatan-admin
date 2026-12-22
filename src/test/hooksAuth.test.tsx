@@ -167,6 +167,19 @@ describe('other auth mutations', () => {
     expect(queryClient.getQueryData(authKeys.me)).toBeUndefined()
   })
 
+  it('اگر خروج حساب غیرکارمند هم شکست بخورد، همچنان با 403 رد می‌شود', async () => {
+    auth.verifyTwoFactor.mockResolvedValue({ user: { ...staff, role: 'member' } })
+    auth.logout.mockRejectedValue(new Error('network'))
+    const { result } = renderHook(() => useVerifyTwoFactor(), { wrapper })
+    await act(async () => {
+      await expect(result.current.mutateAsync({ challengeToken: 't', code: '1' })).rejects.toMatchObject({
+        status: 403,
+        code: 'forbidden',
+      })
+    })
+    expect(auth.logout).toHaveBeenCalled()
+  })
+
   it('خروج کاربر null را می‌نویسد و کش غیرنشست را پاک می‌کند', async () => {
     auth.logout.mockResolvedValue({ ok: true })
     queryClient.setQueryData(['admin', 'stats'], { a: 1 })

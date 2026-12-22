@@ -433,6 +433,18 @@ describe('بازگشت‌های خطا و تاریخ نامعتبر', () => {
     expect(screen.getAllByText(/عنوان تکراری است/)).toHaveLength(1)
   })
 
+  it.each([
+    ['بدون انقضا و با ارز پیش‌فرض SEK', { expiresAt: null, salaryCurrency: 'SEK' }, false],
+    ['بدون انقضا و بدون ارز', { expiresAt: null, salaryCurrency: '' }, false],
+    ['بدون انقضا و با ارز غیرپیش‌فرض', { expiresAt: null, salaryCurrency: 'EUR' }, true],
+    ['با تاریخ انقضا', { expiresAt: '2026-02-01T10:00:00.000Z', salaryCurrency: 'SEK' }, true],
+  ])('تنظیمات بیشتر شغل ویرایشی: %s', (_name, patch, open) => {
+    const opts = { categories: [{ slug: 'it', label: 'IT' }], cities: [{ slug: 's', label: 'شهر' }], employmentTypes: [{ value: 'full_time', label: 'تمام‌وقت' }] } as never
+    const job = { id: 'j1', title: 'عنوان شغل', slug: 'job', description: 'توضیحات کامل و کافی برای این آگهی شغلی', categorySlug: 'it', citySlug: 's', employmentType: 'full_time', companyName: 'شرکت', contactEmail: 'a@b.se', applicationUrl: '', salaryText: '', isPublished: true, publishedAt: '2026-01-01T00:00:00Z', version: 1, ...patch }
+    render(<JobFormModal open item={job as never} options={opts} onClose={vi.fn()} />)
+    expect((document.querySelector('details.advanced-section') as HTMLDetailsElement).open).toBe(open)
+  })
+
   it('خطای فیلد شغل را به فیلدها می‌ریزد', () => {
     const opts = { categories: [{ slug: 'it', label: 'IT' }], cities: [{ slug: 's', label: 'شهر' }], employmentTypes: [{ value: 'full_time', label: 'تمام‌وقت' }] } as never
     const job = { id: 'j1', title: 'عنوان شغل', slug: 'job', description: 'توضیحات کامل و کافی برای این آگهی شغلی', categorySlug: 'it', citySlug: 's', employmentType: 'full_time', companyName: 'شرکت', contactEmail: 'a@b.se', applicationUrl: '', salaryText: '', isPublished: true, publishedAt: '2026-01-01T00:00:00Z', expiresAt: '2026-02-01T00:00:00Z', version: 1 }

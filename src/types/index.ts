@@ -860,6 +860,78 @@ export interface AdminNewsPayload {
   readingTime: number | null
   status: NewsStatus
   publishedAt: string | null
+  sendPush?: boolean
+  pushScope?: 'category' | 'urgent'
+}
+
+export type PushChannel = 'all' | 'news' | 'job' | 'classified'
+
+export interface PushOverview {
+  config: {
+    enabled: boolean
+    webEnabled: boolean
+    mobileEnabled: boolean
+  }
+  subscribers: {
+    totalActive: number
+    inactiveTotal: number
+    byPlatform: {
+      web: number
+      android: number
+      ios: number
+    }
+    byChannel: {
+      news: number
+      job: number
+      classified: number
+    }
+  }
+}
+
+export interface PushEvent {
+  id: string
+  entityType: 'news' | 'job' | 'classified' | 'broadcast'
+  entityId: string | null
+  triggerKind: 'publish' | 'approve' | 'broadcast'
+  channel: PushChannel
+  categorySlug: string | null
+  citySlug: string | null
+  pushScope: 'category' | 'urgent' | 'all'
+  title: string
+  body: string
+  targetUrl: string
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'skipped'
+  targetCount: number
+  sentCount: number
+  failedCount: number
+  lastError: string | null
+  completedAt: string | null
+  createdAt: string
+}
+
+export interface PushEventList {
+  items: PushEvent[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface PushBroadcastPayload {
+  title: string
+  body: string
+  channel: PushChannel
+  categorySlug?: string | null
+  targetUrl: string
+}
+
+export interface PushBroadcastResponse {
+  event: { id: string; status: string } | null
+  dispatch: {
+    eventsProcessed: number
+    totalSent: number
+    totalFailed: number
+    totalDeactivated: number
+  }
 }
 
 export interface AdminNewsFilters {

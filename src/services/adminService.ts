@@ -518,9 +518,13 @@ export function deleteNews(id: AdminNews['id']): Promise<{ ok: boolean }> {
   return apiClient.delete<{ ok: boolean }>(`/admin/news/${encodeURIComponent(id)}`)
 }
 
-/** صف بازبینی: انتشار خبر ابزار خودکار. */
-export function approveNews(id: AdminNews['id']): Promise<AdminNews> {
-  return apiClient.post<AdminNews>(`/admin/news/${encodeURIComponent(id)}/approve`)
+/** صف بازبینی: انتشار خبر ابزار خودکار (با گزینهٔ اختیاری ارسال پوش). */
+export function approveNews(
+  id: AdminNews['id'],
+  options?: { sendPush?: boolean; pushScope?: 'category' | 'urgent' },
+): Promise<AdminNews> {
+  const url = `/admin/news/${encodeURIComponent(id)}/approve`
+  return options ? apiClient.post<AdminNews>(url, options) : apiClient.post<AdminNews>(url)
 }
 
 /** صف بازبینی: رد خبر با دلیل (ابزار فرستنده همین دلیل را می‌بیند). */
