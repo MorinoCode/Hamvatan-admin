@@ -282,6 +282,23 @@ describe('RequireAdmin', () => {
     expect(screen.getByText(/حسابی با نقش admin، moderator یا finance/)).toBeInTheDocument()
   })
 
+  it('خطای دریافت نشست را fail-closed قفل می‌کند و دکمهٔ تلاش مجدد دارد', () => {
+    const refetch = vi.fn()
+    auth.useAuth.mockReturnValue({ user: null, isLoading: false, isError: true, refetch })
+    render(
+      <MemoryRouter initialEntries={['/news']}>
+        <Routes>
+          <Route path="/news" element={<RequireAdmin path="/"><div>محتوا</div></RequireAdmin>} />
+          <Route path="/login" element={<div>ورود</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('بررسی وضعیت نشست ناموفق بود')).toBeInTheDocument()
+    expect(screen.queryByText('محتوا')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'تلاش مجدد' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
   it('مسیر مالک مالی غیرمجاز، پیام نقش کارمند می‌دهد', () => {
     renderGuard('/news', { ...admin, role: 'finance' })
     expect(screen.getByText(/فقط برای مدیر کامل/)).toBeInTheDocument()

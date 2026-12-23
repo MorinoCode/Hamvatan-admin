@@ -17,6 +17,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useListUrlState } from '@/hooks/useListUrlState'
 import type { AdminNews, AdminNewsFilters } from '@/types'
 import { formatDateTime, formatNumber } from '@/utils/format'
+import { safeHttpUrl, safeMediaSrc } from '@/utils/safeUrl'
 
 type QueueView = 'pending' | 'rejected'
 
@@ -146,8 +147,13 @@ export default function NewsReviewPage() {
                 )}
                 {item.summary && <p className="review-card__summary">{item.summary}</p>}
                 {item.reviewNote && <p className="review-card__note">دلیل رد: {item.reviewNote}</p>}
-                {item.sourceUrl && (
-                  <a className="review-card__source" href={item.sourceUrl} target="_blank" rel="noreferrer">
+                {safeHttpUrl(item.sourceUrl) && (
+                  <a
+                    className="review-card__source"
+                    href={safeHttpUrl(item.sourceUrl)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     خبر اصلی در سایت منبع ↗
                   </a>
                 )}
@@ -178,8 +184,14 @@ export default function NewsReviewPage() {
                   )}
                 </div>
               </div>
-              {item.coverImageUrl && (
-                <img className="review-card__cover" src={item.coverImageUrl} alt={item.imageAlt ?? ''} loading="lazy" />
+              {safeMediaSrc(item.coverImageUrl) && (
+                <img
+                  className="review-card__cover"
+                  src={safeMediaSrc(item.coverImageUrl)!}
+                  alt={item.imageAlt ?? ''}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
               )}
             </li>
           ))}

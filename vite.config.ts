@@ -3,6 +3,13 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type ProxyOptions } from 'vite'
 
 const API_PROXY_TARGET = process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000'
+const DEV_HOST = process.env.VITE_HOST || '127.0.0.1'
+const SECURITY_HEADERS = {
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "frame-ancestors 'none'",
+}
 
 function createApiProxy(target: string): ProxyOptions {
   let lastLoggedAt = 0
@@ -43,7 +50,8 @@ export default defineConfig({
   },
   server: {
     port: 5174,
-    host: true,
+    host: DEV_HOST,
+    headers: SECURITY_HEADERS,
     fs: {
       allow: [
         fileURLToPath(new URL('.', import.meta.url)),
@@ -56,8 +64,9 @@ export default defineConfig({
   // پیش‌نمایش باندل ساخته‌شده هم مثل dev باید /api را به همان سرور پروکسی کند.
   preview: {
     port: 5174,
-    host: true,
+    host: DEV_HOST,
     strictPort: true,
+    headers: SECURITY_HEADERS,
     proxy: {
       '/api': createApiProxy(API_PROXY_TARGET),
     },

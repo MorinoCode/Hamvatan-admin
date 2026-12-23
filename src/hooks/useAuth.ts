@@ -33,7 +33,16 @@ export function useTwoFactorRequired(): boolean | undefined {
 
 export function useAuth() {
   const query = useCurrentUser()
-  return { user: query.data ?? null, isLoading: query.isPending, isError: query.isError }
+  return {
+    user: query.data ?? null,
+    isLoading: query.isPending,
+    isError: query.isError,
+    refetch: query.refetch,
+  }
+}
+
+function clearNonAuthQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
 }
 
 /**
@@ -55,6 +64,8 @@ export function useLogin() {
     },
     onSuccess: (data) => {
       if ('requires2fa' in data) return
+      // کش داده‌های قبلی پاک می‌شود تا نشست تازه با داده کاربر قبلی مخلوط نشود.
+      clearNonAuthQueries(queryClient)
       // کاربر همان لحظه نوشته می‌شود تا ریدایرکت کند نباشد؛ سپس /auth/me تازه
       // می‌شود تا `security` (سیاست واقعی 2FA) هم بیاید.
       queryClient.setQueryData(authKeys.me, { user: data.user })
@@ -75,7 +86,10 @@ export function useVerifyTwoFactor() {
       }
       return data
     },
-    onSuccess: (data) => queryClient.setQueryData(authKeys.me, { user: data.user }),
+    onSuccess: (data) => {
+      clearNonAuthQueries(queryClient)
+      queryClient.setQueryData(authKeys.me, { user: data.user })
+    },
   })
 }
 
@@ -84,12 +98,12 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: logout,
-    onSuccess: () => {
+    onSettled: () => {
       // اول وضعیت مهمان نوشته می‌شود تا observerهای فعال (RequireAdmin) همان لحظه
-      // دوباره رندر شوند؛ بعد کش داده‌های مدیریتی پاک می‌شود. اگر اول clear() صدا زده
-      // شود، observer نشست هم حذف می‌شود و صفحه پس از خروج روی همان مسیر می‌ماند.
+      // دوباره رندر شوند؛ بعد کش داده‌های مدیریتی پاک می‌شود. حتی با خطای شبکه هم
+      // کش محلی نباید باقی بماند.
       queryClient.setQueryData(authKeys.me, { user: null })
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
+      clearNonAuthQueries(queryClient)
     },
   })
 }

@@ -34,6 +34,19 @@ function toApiError(error: unknown): ApiError {
   return new ApiError(message, { status, code: data?.code, fields: data?.fields })
 }
 
+let unauthorizedHandler: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler
+}
+
+const AUTH_STATUS_EXEMPT_URLS = ['/auth/login', '/auth/2fa/verify', '/auth/me']
+
+function isAuthFlowUrl(url: string | undefined): boolean {
+  if (!url) return false
+  return AUTH_STATUS_EXEMPT_URLS.some((prefix) => url.includes(prefix))
+}
+
 const client = axios.create({
   baseURL: env.apiBaseUrl,
   timeout: 15000,
@@ -60,7 +73,14 @@ client.interceptors.request.use((config) => {
 
 client.interceptors.response.use(
   (response) => response,
-  (error: unknown) => Promise.reject(toApiError(error)),
+  (error: unknown) => {
+    const apiError = toApiError(error)
+    const requestUrl = (error as { config?: { url?: string } })?.config?.url
+    if (apiError.status === 401 && !isAuthFlowUrl(requestUrl)) {
+      unauthorizedHandler?.()
+    }
+    return Promise.reject(apiError)
+  },
 )
 
 export const apiClient = {

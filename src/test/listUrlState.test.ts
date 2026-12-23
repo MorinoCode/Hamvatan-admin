@@ -61,8 +61,8 @@ describe('readListUrlState', () => {
     expect(readListUrlState('page=3&limit=50')).toMatchObject({ page: 3, offset: 100, hasPrevious: true })
   })
 
-  it('صفحهٔ اعشاری، منفی و غیرعددی را به ۱ برمی‌گرداند', () => {
-    for (const q of ['page=2.5', 'page=-1', 'page=abc', 'page=0']) {
+  it('صفحهٔ اعشاری، منفی، خیلی بزرگ و غیرعددی را به ۱ برمی‌گرداند', () => {
+    for (const q of ['page=2.5', 'page=-1', 'page=abc', 'page=0', 'page=999999']) {
       expect(readListUrlState(q).page).toBe(1)
     }
   })

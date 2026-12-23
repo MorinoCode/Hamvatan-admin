@@ -21,6 +21,7 @@ import { fieldErrorsFrom } from '@/services/adminService'
 import { LISTING_FIELD_LABELS } from '@/lib/fieldLabels'
 import type { AdminListing, AdminListingFilters, ListingKind, ListingStatus } from '@/types'
 import { formatDateTime, formatNumber } from '@/utils/format'
+import { safeMediaSrc } from '@/utils/safeUrl'
 
 
 const KIND_LABELS: Record<ListingKind, string> = {
@@ -298,8 +299,14 @@ export default function ListingsPage() {
               <tr key={`${item.kind}-${item.id}`}>
                 <td>
                   <div className="listings-ad">
-                    {item.imageUrl ? (
-                      <img className="listings-thumb" src={item.imageUrl} alt="" loading="lazy" />
+                    {safeMediaSrc(item.imageUrl) ? (
+                      <img
+                        className="listings-thumb"
+                        src={safeMediaSrc(item.imageUrl)!}
+                        alt=""
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
                     ) : (
                       <span className="listings-thumb listings-thumb--empty" aria-hidden="true">
                         {KIND_LABELS[item.kind]}

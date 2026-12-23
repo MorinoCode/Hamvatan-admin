@@ -8,8 +8,10 @@ import Modal from '@/components/Modal/Modal'
 import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
 import { useCreateNews, useUpdateNews } from '@/hooks/useAdminNews'
+import { AD_IMAGE_ACCEPT, AD_IMAGE_MAX_BYTES, hasValidImageMagic } from '@/lib/creativeImage'
 import { ApiError } from '@/services/apiClient'
 import { uploadNewsImage } from '@/services/adminService'
+import { safeHttpUrl, safeMediaSrc } from '@/utils/safeUrl'
 import './NewsFormModal.css'
 import type {
   AdminNews,
@@ -26,11 +28,10 @@ interface NewsFormModalProps {
 }
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const URL_PATTERN = /^https?:\/\/[^\s]+$/i
 
-// همان فهرست/سقفی که سرور می‌پذیرد؛ فیلتر سمت کلاینت فقط برای بازخورد سریع است.
-const COVER_ACCEPT = ['image/png', 'image/jpeg', 'image/webp']
-const COVER_MAX_BYTES = 2 * 1024 * 1024
+// همان فهرست/سقف مشترک پنل؛ جزئیات اعتبارسنجی بایت از creativeImage می‌آید.
+const COVER_ACCEPT = AD_IMAGE_ACCEPT.split(',')
+const COVER_MAX_BYTES = AD_IMAGE_MAX_BYTES
 // همان کف سرور: کاور در og:image/twitter:image و image sitemap هم می‌رود، پس
 // عرض کمتر از این هم در کارت شبکه‌های اجتماعی و هم در نتایج تصویری کم‌ارزش است.
 const COVER_MIN_WIDTH = 1200
@@ -149,6 +150,10 @@ function NewsForm({
       setCoverError('حجم تصویر بیشتر از ۲ مگابایت است')
       return
     }
+    if (!(await hasValidImageMagic(file))) {
+      setCoverError('محتوای فایل با نوع تصویر PNG، JPEG یا WebP هم‌خوانی ندارد')
+      return
+    }
     const width = await imageWidth(file)
     if (width !== null && width < COVER_MIN_WIDTH) {
       setCoverError(`عرض تصویر باید حداقل ${COVER_MIN_WIDTH} پیکسل باشد (این تصویر ${width} پیکسل است)`)
@@ -207,7 +212,7 @@ function NewsForm({
     // نیمه‌ترجمه مسدود نمی‌شود (ویرایش دو مرحله‌ای عادی است)؛ فقط هشدار داده می‌شود.
     // قاعدهٔ «هر دو یا هیچ‌کدام» در newsLocale/SSR اعمال می‌شود، نه در ذخیره‌سازی.
     if (body.trim().length > 20000) nextErrors.body = 'متن خبر حداکثر ۲۰۰۰۰ نویسه است'
-    if (trimmedSourceUrl && !URL_PATTERN.test(trimmedSourceUrl)) {
+    if (trimmedSourceUrl && !safeHttpUrl(trimmedSourceUrl)) {
       nextErrors.sourceUrl = 'نشانی منبع باید با http:// یا https:// شروع شود'
     }
     if (readingValue) {
@@ -348,9 +353,13 @@ function NewsForm({
         <div className="form-grid--full">
           <div className="news-cover">
             <span className="field__label">تصویر منتخب (اختیاری)</span>
-            {coverImageUrl ? (
+            {safeMediaSrc(coverImageUrl) ? (
               <div className="news-cover__preview">
-                <img src={coverImageUrl} alt={imageAlt.trim() || 'پیش‌نمایش تصویر خبر'} />
+                <img
+                  src={safeMediaSrc(coverImageUrl)!}
+                  alt={imageAlt.trim() || 'پیش‌نمایش تصویر خبر'}
+                  referrerPolicy="no-referrer"
+                />
               </div>
             ) : (
               <p className="news-cover__empty">

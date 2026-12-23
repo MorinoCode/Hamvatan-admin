@@ -318,6 +318,16 @@ describe('IngestClientsPage', () => {
     expect(m.create).toHaveBeenCalledTimes(1)
   })
 
+  it('در خطای step_up هنگام تغییر یا باطل کردن کلید هم فرم تأیید را نشان می‌دهد', () => {
+    m.useUpdateIngestClient.mockReturnValue(
+      mutation(m.update, { error: Object.assign(new Error('step'), { code: 'step_up_required' }) }),
+    )
+    renderClients()
+    fireEvent.click(screen.getByRole('button', { name: 'روشن کردن انتشار خودکار' }))
+    fireEvent.click(screen.getByRole('button', { name: 'تأیید هویت' }))
+    expect(m.update).toHaveBeenCalledTimes(2)
+  })
+
   it('خطای فیلد کنار نام و خطای عمومی بالای فرم', () => {
     m.useCreateIngestClient.mockReturnValue(
       mutation(m.create, { error: Object.assign(new Error('bad'), { fields: { name: 'نام کوتاه است' } }) }),

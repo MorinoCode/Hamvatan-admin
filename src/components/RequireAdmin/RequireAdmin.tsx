@@ -19,11 +19,29 @@ interface RequireAdminProps {
  * - نقش بدون دسترسی، پیام روشن و دکمه خروج می‌بیند (به‌جای خطای API).
  */
 export default function RequireAdmin({ children, path }: RequireAdminProps) {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, isError, refetch } = useAuth()
   const location = useLocation()
   const logout = useLogout()
 
   if (isLoading) return <PageLoader label="در حال بررسی دسترسی…" />
+
+  if (isError && !user) {
+    return (
+      <div className="require-admin__denied">
+        <div className="empty-state empty-state--boxed">
+          <h2 className="empty-state__title">بررسی وضعیت نشست ناموفق بود</h2>
+          <p className="empty-state__description">
+            ارتباط با سرور احراز هویت برقرار نشد. برای حفظ امنیت دسترسی، صفحه قفل شد.
+          </p>
+          <div className="empty-state__action">
+            <button type="button" className="btn btn--primary" onClick={() => void refetch?.()}>
+              تلاش مجدد
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (!user) {
     const from = `${location.pathname}${location.search}`

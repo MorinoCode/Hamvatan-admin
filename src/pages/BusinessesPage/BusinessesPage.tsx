@@ -23,6 +23,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useListUrlState } from '@/hooks/useListUrlState'
 import type { AdminBusiness, AdminBusinessFilters, BusinessState } from '@/types'
 import { formatDateTime, formatNumber } from '@/utils/format'
+import { safeMediaSrc } from '@/utils/safeUrl'
 
 
 const STATE_OPTIONS = [
@@ -226,14 +227,15 @@ export default function BusinessesPage() {
             <tr key={business.id}>
               <td>
                 <div className="businesses-identity">
-                  {business.logoUrl ? (
+                  {safeMediaSrc(business.logoUrl) ? (
                     <img
                       className="businesses-identity__logo"
-                      src={business.logoUrl}
+                      src={safeMediaSrc(business.logoUrl)!}
                       alt=""
                       width={40}
                       height={40}
                       loading="lazy"
+                      referrerPolicy="no-referrer"
                     />
                   ) : (
                     <span className="businesses-identity__avatar" aria-hidden="true">
@@ -248,7 +250,7 @@ export default function BusinessesPage() {
                         className="businesses-public-link"
                         href={publicUrl(business)}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                       >
                         مشاهده در سایت ↗
                       </a>

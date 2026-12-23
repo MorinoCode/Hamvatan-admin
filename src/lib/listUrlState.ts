@@ -90,6 +90,12 @@ export function clampPage(page: number, total: number, limit: number): number {
  * ورودی نامعتبر (صفحهٔ اعشاری/غیرعددی/منفی، limit خارج از فهرست مجاز) به
  * مقدار پیش‌فرض سالم برمی‌گردد و هرگز به API فرستاده نمی‌شود.
  */
+const MAX_LIST_PAGE = 10_000
+
+function safePageNumber(rawPage: number): number {
+  return Number.isSafeInteger(rawPage) && rawPage >= 1 && rawPage <= MAX_LIST_PAGE ? rawPage : 1
+}
+
 export function readListUrlState(input: ParamsInput, options: ListUrlOptions = {}): ListUrlState {
   const { prefix = '', defaultLimit = 20, mode = 'offset' } = options
   const sizes = options.sizes ?? PAGE_SIZES
@@ -115,7 +121,7 @@ export function readListUrlState(input: ParamsInput, options: ListUrlOptions = {
   }
 
   const rawPage = Number(params.get(keys.page))
-  const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1
+  const page = safePageNumber(rawPage)
   return {
     mode,
     limit,
@@ -151,7 +157,7 @@ export function writeListPage(
 ): URLSearchParams {
   const { prefix = '' } = options
   const params = toParams(input)
-  const page = Number.isFinite(nextPage) ? Math.max(1, Math.floor(nextPage)) : 1
+  const page = Number.isFinite(nextPage) ? Math.min(MAX_LIST_PAGE, Math.max(1, Math.floor(nextPage))) : 1
   if (page === 1) params.delete(listKeys(prefix).page)
   else params.set(listKeys(prefix).page, String(page))
   return params

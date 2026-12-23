@@ -26,14 +26,26 @@ export default function ReportsPage() {
   const data = report.data
   const [csvError, setCsvError] = useState('')
   const [downloading, setDownloading] = useState(false)
-  const [stepUpNeeded, setStepUpNeeded] = useState(false)
+  const [stepUpAction, setStepUpAction] = useState<{ type: 'csv' } | { type: 'share'; campaignId: string } | null>(
+    null,
+  )
   const reportLink = useCampaignReportLink()
   const [shareUrl, setShareUrl] = useState('')
 
   async function shareReport(campaignId: string) {
     setShareUrl('')
-    const link = await reportLink.mutateAsync({ id: campaignId, days: 30 })
-    setShareUrl(absoluteApiUrl(link.path))
+    setCsvError('')
+    try {
+      const link = await reportLink.mutateAsync({ id: campaignId, days: 30 })
+      setShareUrl(absoluteApiUrl(link.path))
+      setStepUpAction(null)
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'step_up_required') {
+        setStepUpAction({ type: 'share', campaignId })
+      } else {
+        setCsvError(error instanceof Error ? error.message : 'ساخت لینک گزارش ممکن نشد')
+      }
+    }
   }
 
   async function exportCsv() {
@@ -49,10 +61,10 @@ export default function ReportsPage() {
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
-      setStepUpNeeded(false)
+      setStepUpAction(null)
     } catch (error) {
       // خروجی انبوه تأیید مجدد می‌خواهد؛ فرم را نشان بده و بعد دوباره تلاش کن.
-      if (error instanceof ApiError && error.code === 'step_up_required') setStepUpNeeded(true)
+      if (error instanceof ApiError && error.code === 'step_up_required') setStepUpAction({ type: 'csv' })
       else setCsvError(error instanceof Error ? error.message : 'دریافت CSV ممکن نشد')
     } finally {
       setDownloading(false)
@@ -80,12 +92,18 @@ export default function ReportsPage() {
         </button>
       </div>
 
-      {stepUpNeeded && (
+      {stepUpAction && (
         <StepUpPrompt
-          description="دریافت خروجی CSV داده‌ی تجاری را یک‌جا بیرون می‌برد؛ برای ادامه هویت خود را دوباره تأیید کنید."
+          description={
+            stepUpAction.type === 'csv'
+              ? 'دریافت خروجی CSV داده‌ی تجاری را یک‌جا بیرون می‌برد؛ برای ادامه هویت خود را دوباره تأیید کنید.'
+              : 'ساخت لینک عمومی گزارش کمپین تأیید مجدد می‌خواهد؛ برای ادامه هویت خود را دوباره تأیید کنید.'
+          }
           onVerified={() => {
-            setStepUpNeeded(false)
-            void exportCsv()
+            const action = stepUpAction
+            setStepUpAction(null)
+            if (action.type === 'csv') void exportCsv()
+            else void shareReport(action.campaignId)
           }}
         />
       )}

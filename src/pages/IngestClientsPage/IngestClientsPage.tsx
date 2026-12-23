@@ -41,9 +41,37 @@ export default function IngestClientsPage() {
   const [created, setCreated] = useState<CreatedIngestClient | null>(null)
   const [copied, setCopied] = useState(false)
   const [revoking, setRevoking] = useState<IngestClient | null>(null)
+  const [pendingUpdate, setPendingUpdate] = useState<{
+    id: string
+    patch: { autoPublish?: boolean; isActive?: boolean }
+    closeRevoke?: boolean
+  } | null>(null)
 
   const createError = create.error as ApiError | null
+  const updateError = update.error as ApiError | null
   const items = clients.data?.items ?? []
+
+  const runUpdate = (args: {
+    id: string
+    patch: { autoPublish?: boolean; isActive?: boolean }
+    closeRevoke?: boolean
+  }) => {
+    setPendingUpdate(args)
+    const call = { id: args.id, patch: args.patch }
+    if (args.closeRevoke) {
+      update.mutate(call, {
+        onSuccess: () => {
+          setPendingUpdate(null)
+          setRevoking(null)
+        },
+        onError: (err) => {
+          if ((err as ApiError)?.code === 'step_up_required') setRevoking(null)
+        },
+      })
+      return
+    }
+    update.mutate(call)
+  }
 
   const submit = () =>
     create.mutate(
@@ -142,7 +170,14 @@ export default function IngestClientsPage() {
         </div>
       </form>
 
-      <FormAlert>{update.error?.message}</FormAlert>
+      {updateError?.code === 'step_up_required' && pendingUpdate ? (
+        <StepUpPrompt
+          description="تغییر وضعیت یا باطل کردن کلید ابزار خبر حساس است؛ برای ادامه هویت خود را دوباره تأیید کنید."
+          onVerified={() => runUpdate(pendingUpdate)}
+        />
+      ) : (
+        <FormAlert>{update.error?.message}</FormAlert>
+      )}
 
       <div className="panel">
         {clients.isPending && <PageLoader label="در حال دریافت ابزارها…" />}
@@ -183,7 +218,7 @@ export default function IngestClientsPage() {
                         type="button"
                         className="btn btn--ghost btn--sm"
                         disabled={update.isPending}
-                        onClick={() => update.mutate({ id: client.id, patch: { autoPublish: !client.autoPublish } })}
+                        onClick={() => runUpdate({ id: client.id, patch: { autoPublish: !client.autoPublish } })}
                       >
                         {client.autoPublish ? 'خاموش کردن انتشار خودکار' : 'روشن کردن انتشار خودکار'}
                       </button>
@@ -205,10 +240,8 @@ export default function IngestClientsPage() {
         confirmLabel="باطل کن"
         pendingLabel="در حال باطل کردن…"
         isPending={update.isPending}
-        error={update.error?.message}
-        onConfirm={() =>
-          update.mutate({ id: revoking!.id, patch: { isActive: false } }, { onSuccess: () => setRevoking(null) })
-        }
+        error={updateError?.code === 'step_up_required' ? undefined : update.error?.message}
+        onConfirm={() => runUpdate({ id: revoking!.id, patch: { isActive: false }, closeRevoke: true })}
         onClose={() => setRevoking(null)}
       >
         <p>کلید «{revoking?.name}» دیگر کار نمی‌کند و این کار برگشت ندارد.</p>

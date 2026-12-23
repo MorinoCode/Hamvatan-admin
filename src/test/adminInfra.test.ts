@@ -139,11 +139,16 @@ describe('lib/creativeImage', () => {
     vi.unstubAllGlobals()
   })
 
-  const file = (overrides: Partial<{ type: string; size: number }> = {}) =>
-    new File(['x'], 'a.png', { type: overrides.type ?? 'image/png' })
+  const PNG_HEADER = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d])
+  const file = (overrides: Partial<{ type: string; bytes: BlobPart }> = {}) =>
+    new File([overrides.bytes ?? PNG_HEADER], 'a.png', { type: overrides.type ?? 'image/png' })
 
   it('نوع غیرمجاز را رد می‌کند', async () => {
     await expect(inspectAdImage(file({ type: 'image/gif' }))).rejects.toThrow(AdImageError)
+  })
+
+  it('فایل با پسوند یا MIME جعلی را با امضای بایت رد می‌کند', async () => {
+    await expect(inspectAdImage(file({ bytes: 'not-a-png' }))).rejects.toThrow('هم‌خوانی ندارد')
   })
 
   it('فایل خالی را رد می‌کند', async () => {

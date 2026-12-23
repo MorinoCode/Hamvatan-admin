@@ -251,7 +251,7 @@ export default function ClassifiedsPage() {
                       className="classifieds-public-link"
                       href={publicUrl(item)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                     >
                       مشاهده در سایت ↗
                     </a>

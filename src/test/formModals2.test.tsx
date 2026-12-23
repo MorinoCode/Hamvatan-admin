@@ -173,25 +173,28 @@ describe('NewsFormModal', () => {
     fireEvent.change(input, { target: { files: [new File(['x'], 'a.gif', { type: 'image/gif' })] } })
     expect(screen.getByText('فقط تصویر PNG، JPEG یا WebP مجاز است')).toBeInTheDocument()
 
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d])
+    const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50])
+
     const big = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'a.png', { type: 'image/png' })
     fireEvent.change(input, { target: { files: [big] } })
     expect(screen.getByText('حجم تصویر بیشتر از ۲ مگابایت است')).toBeInTheDocument()
 
     vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 800, close: vi.fn() }))
-    fireEvent.change(input, { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } })
+    fireEvent.change(input, { target: { files: [new File([pngBytes], 'a.png', { type: 'image/png' })] } })
     await waitFor(() => expect(screen.getByText(/عرض تصویر باید حداقل 1200/)).toBeInTheDocument())
 
     vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('bad')))
-    fireEvent.change(input, { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } })
+    fireEvent.change(input, { target: { files: [new File([pngBytes], 'a.png', { type: 'image/png' })] } })
     await waitFor(() => expect(mocks.uploadNews).toHaveBeenCalledTimes(1))
 
     vi.stubGlobal('createImageBitmap', undefined)
     mocks.uploadNews.mockResolvedValueOnce({ url: '/api/media/news/new.png' })
-    fireEvent.change(input, { target: { files: [new File(['x'], 'a.webp', { type: 'image/webp' })] } })
+    fireEvent.change(input, { target: { files: [new File([webpBytes], 'a.webp', { type: 'image/webp' })] } })
     await waitFor(() => expect(screen.getByAltText('پیش‌نمایش تصویر خبر')).toHaveAttribute('src', '/api/media/news/new.png'))
 
     mocks.uploadNews.mockRejectedValueOnce(new Error('آپلود خبر نشد'))
-    fireEvent.change(input, { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } })
+    fireEvent.change(input, { target: { files: [new File([pngBytes], 'a.png', { type: 'image/png' })] } })
     await waitFor(() => expect(screen.getByText('آپلود خبر نشد')).toBeInTheDocument())
   })
 
@@ -474,7 +477,8 @@ describe('تصویر خبر در حال آپلود و alt خالی', () => {
     mocks.uploadNews.mockReturnValue(new Promise(() => {}))
     render(<NewsFormModal open item={null} options={{ categories: [], sources: [] } as never} onClose={vi.fn()} />)
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
-    fireEvent.change(input, { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } })
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d])
+    fireEvent.change(input, { target: { files: [new File([pngBytes], 'a.png', { type: 'image/png' })] } })
     await waitFor(() => expect(screen.getByRole('button', { name: 'در حال آپلود…' })).toBeInTheDocument())
   })
 })

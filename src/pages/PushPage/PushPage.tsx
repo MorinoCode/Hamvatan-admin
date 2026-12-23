@@ -11,11 +11,13 @@ import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import Pagination from '@/components/Pagination/Pagination'
 import SelectField from '@/components/SelectField/SelectField'
+import StepUpPrompt from '@/components/StepUpPrompt/StepUpPrompt'
 import TextareaField from '@/components/TextareaField/TextareaField'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useListUrlState } from '@/hooks/useListUrlState'
 import { usePushEvents, usePushOverview, useSendPushBroadcast } from '@/hooks/useAdminPush'
 import type { BadgeTone } from '@/constants/ads'
+import type { ApiError } from '@/services/apiClient'
 import type { PushChannel, PushEvent } from '@/types'
 import { formatDateTime, formatNumber } from '@/utils/format'
 
@@ -69,6 +71,7 @@ export default function PushPage() {
   const [channel, setChannel] = useState<PushChannel>('news')
   const [targetUrl, setTargetUrl] = useState('/news')
   const [formError, setFormError] = useState<string | null>(null)
+  const [stepUpNeeded, setStepUpNeeded] = useState(false)
   const [successNote, setSuccessNote] = useState<string | null>(null)
 
   const filters = useMemo(
@@ -88,8 +91,7 @@ export default function PushPage() {
   const total = events.data?.total ?? 0
   const stats = overview.data
 
-  const handleBroadcastSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const submitBroadcast = () => {
     const cleanTitle = title.trim()
     const cleanBody = body.trim()
     const cleanUrl = targetUrl.trim()
@@ -102,12 +104,13 @@ export default function PushPage() {
       setFormError('متن اعلان را وارد کنید.')
       return
     }
-    if (!/^\/[A-Za-z0-9_./?&=%-]*$/.test(cleanUrl)) {
+    if (!/^\/([^/][A-Za-z0-9_./?&=%-]*)?$/.test(cleanUrl)) {
       setFormError('نشانی مقصد باید مسیر داخلی سایت باشد و با / شروع شود.')
       return
     }
 
     setFormError(null)
+    setStepUpNeeded(false)
     broadcast.mutate(
       {
         title: cleanTitle,
@@ -118,6 +121,7 @@ export default function PushPage() {
       {
         onSuccess: (res) => {
           setModalOpen(false)
+          setStepUpNeeded(false)
           setTitle('')
           setBody('')
           setSuccessNote(
@@ -125,10 +129,20 @@ export default function PushPage() {
           )
         },
         onError: (err) => {
+          if ((err as ApiError)?.code === 'step_up_required') {
+            setStepUpNeeded(true)
+            setFormError(null)
+            return
+          }
           setFormError((err as Error).message || 'ارسال اعلان انجام نشد.')
         },
       },
     )
+  }
+
+  const handleBroadcastSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    submitBroadcast()
   }
 
   return (
@@ -267,7 +281,17 @@ export default function PushPage() {
         }
       >
         <form id="push-broadcast-form" className="stack" onSubmit={handleBroadcastSubmit} noValidate>
-          {formError && <FormAlert>{formError}</FormAlert>}
+          {stepUpNeeded ? (
+            <StepUpPrompt
+              description="ارسال اعلان همگانی به دستگاه‌ها حساس است؛ برای ادامه هویت خود را دوباره تأیید کنید."
+              onVerified={() => {
+                setStepUpNeeded(false)
+                submitBroadcast()
+              }}
+            />
+          ) : (
+            formError && <FormAlert>{formError}</FormAlert>
+          )}
           <SelectField
             id="push-broadcast-channel"
             label="مخاطبان هدف"

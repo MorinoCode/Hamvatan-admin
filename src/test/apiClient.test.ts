@@ -145,4 +145,18 @@ describe('apiClient', () => {
     await expect(apiClient.delete('/d')).resolves.toEqual({ ok: true })
     expect(del).toHaveBeenCalledWith('/d', undefined)
   })
+
+  it('۴۰۱ روی مسیرهای کاری handler خروج اضطراری را صدا می‌زند اما روی /auth/login نه', async () => {
+    const { setUnauthorizedHandler } = await load()
+    const reject = responseUse.mock.calls[0][1] as (error: unknown) => Promise<never>
+    const onUnauthorized = vi.fn()
+    setUnauthorizedHandler(onUnauthorized)
+
+    await reject({ response: { status: 401 }, config: { url: '/auth/login' } }).catch(() => null)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+
+    await reject({ response: { status: 401 }, config: { url: '/admin/news' } }).catch(() => null)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+    setUnauthorizedHandler(null)
+  })
 })

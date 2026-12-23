@@ -3,6 +3,7 @@ import Modal from '@/components/Modal/Modal'
 import { AD_TYPE_LABELS } from '@/constants/ads'
 import type { AdminAdRequest } from '@/types'
 import { formatDateTime } from '@/utils/format'
+import { safeMediaSrc } from '@/utils/safeUrl'
 
 interface PreviewModalProps {
   item: AdminAdRequest
@@ -13,18 +14,19 @@ interface PreviewModalProps {
 
 /** مودال پیش‌نمایش آگهی با قاب دسکتاپ/موبایل و مشخصات درخواست. */
 export default function PreviewModal({ item: preview, onClose, onShowSender }: PreviewModalProps) {
+  const safeImageUrl = safeMediaSrc(preview.imageUrl)
   return (
     <Modal open title="پیش‌نمایش آگهی" size="lg" onClose={onClose}>
       <div className="ad-requests-summary">
-        {preview.imageUrl && (
+        {safeImageUrl && (
           <div className="ad-preview__frames">
             <div className="ad-preview__device ad-preview__device--desktop" dir="rtl">
               <span className="ad-preview__label">دسکتاپ · ۱۲۸۰px</span>
-              <img className="ad-requests-summary__image" src={preview.imageUrl} alt="" />
+              <img className="ad-requests-summary__image" src={safeImageUrl} alt="" referrerPolicy="no-referrer" />
             </div>
             <div className="ad-preview__device ad-preview__device--mobile" dir="rtl">
               <span className="ad-preview__label">موبایل · ۳۹۰px</span>
-              <img className="ad-requests-summary__image" src={preview.imageUrl} alt="" />
+              <img className="ad-requests-summary__image" src={safeImageUrl} alt="" referrerPolicy="no-referrer" />
             </div>
           </div>
         )}

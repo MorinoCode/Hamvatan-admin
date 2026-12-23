@@ -18,6 +18,7 @@ import { useCreateAd, useUpdateAd, useUploadAdImage } from '@/hooks/useAdminAds'
 import { useAdAvailability } from '@/hooks/useAdOps'
 import { AD_IMAGE_ACCEPT, AdImageError, inspectAdImage } from '@/lib/creativeImage'
 import { ApiError } from '@/services/apiClient'
+import { safeHttpUrl, safeMediaSrc } from '@/utils/safeUrl'
 import type {
   AdminAd,
   AdminAdPayload,
@@ -175,9 +176,13 @@ function AdForm({ ad, advertisers, campaigns, placements, onClose }: Omit<AdForm
 
     if (!isEditing && !advertiserId) nextErrors.advertiserId = 'آگهی‌دهنده را انتخاب کنید'
     if (!isEditing && !campaignId) nextErrors.campaignId = 'کمپین را انتخاب کنید'
-    // تصویر، عنوان، زیرنویس و لینک همه اختیاری‌اند؛ فقط اگر تصویر داده شد ابعاد لازم است.
-    if (showImage && imageUrl.trim() && (!width || !height)) {
+    if (showImage && imageUrl.trim() && !safeMediaSrc(imageUrl)) {
+      nextErrors.imageUrl = 'نشانی تصویر باید با http:// یا https:// شروع شود یا فایل آپلودشده باشد'
+    } else if (showImage && imageUrl.trim() && (!width || !height)) {
       nextErrors.imageWidth = 'عرض و ارتفاع تصویر را وارد کنید'
+    }
+    if (targetUrl.trim() && !safeHttpUrl(targetUrl)) {
+      nextErrors.targetUrl = 'نشانی مقصد باید با http:// یا https:// شروع شود'
     }
     if (placementCodes.length === 0) {
       nextErrors.placementCodes = 'حداقل یک جایگاه انتخاب کنید'
@@ -327,8 +332,12 @@ function AdForm({ ad, advertisers, campaigns, placements, onClose }: Omit<AdForm
             <div className="form-grid--full">
               <div className="ad-image-picker">
                 <div className="ad-image-picker__preview">
-                  {imageUrl.trim() ? (
-                    <img src={imageUrl.trim()} alt="پیش‌نمایش تصویر آگهی" />
+                  {safeMediaSrc(imageUrl) ? (
+                    <img
+                      src={safeMediaSrc(imageUrl)!}
+                      alt="پیش‌نمایش تصویر آگهی"
+                      referrerPolicy="no-referrer"
+                    />
                   ) : (
                     <span className="ad-image-picker__empty">پیش‌نمایش تصویر</span>
                   )}

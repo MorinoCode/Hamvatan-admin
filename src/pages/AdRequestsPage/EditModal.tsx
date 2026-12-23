@@ -9,6 +9,7 @@ import { useUpdateAdRequestContent } from '@/hooks/useAdminAdRequests'
 import { useUploadAdImage } from '@/hooks/useAdminAds'
 import { usePlacements } from '@/hooks/usePlacements'
 import { AD_IMAGE_ACCEPT, AdImageError, inspectAdImage } from '@/lib/creativeImage'
+import { safeMediaSrc } from '@/utils/safeUrl'
 import { fieldErrorsFrom } from '@/services/adminService'
 import type { AdminAdRequest, AdType } from '@/types'
 import { AD_REQUEST_FIELD_LABELS, contentFrom } from './adRequestShared'
@@ -170,8 +171,12 @@ export default function EditModal({ item: editing, onClose }: EditModalProps) {
           <div className="form-grid--full">
             <div className="ad-image-picker">
               <div className="ad-image-picker__preview">
-                {content.imageUrl ? (
-                  <img src={content.imageUrl} alt="پیش‌نمایش تصویر آگهی" />
+                {safeMediaSrc(content.imageUrl) ? (
+                  <img
+                    src={safeMediaSrc(content.imageUrl)!}
+                    alt="پیش‌نمایش تصویر آگهی"
+                    referrerPolicy="no-referrer"
+                  />
                 ) : (
                   <span className="ad-image-picker__empty">پیش‌نمایش تصویر</span>
                 )}

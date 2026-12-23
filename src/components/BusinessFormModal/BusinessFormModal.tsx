@@ -12,6 +12,7 @@ import { LOGO_ACCEPT, LogoImageError, inspectLogoImage } from '@/lib/businessLog
 import { buildBusinessPayload } from '@/lib/domainPayloads'
 import { ApiError } from '@/services/apiClient'
 import type { AdminBusiness, AdminBusinessOptions, FieldErrors } from '@/types'
+import { safeHttpUrl, safeMediaSrc } from '@/utils/safeUrl'
 import { slugifyBusinessName } from '@/utils/slug'
 
 interface BusinessFormModalProps {
@@ -24,7 +25,6 @@ interface BusinessFormModalProps {
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE_PATTERN = /^[+0-9()\-\s]{3,40}$/
-const URL_PATTERN = /^https?:\/\/[^\s]+$/i
 const UPLOADED_LOGO_PATTERN = /^\/api\/media\/businesses\/[0-9a-f-]+\.(png|jpg|webp)$/i
 
 /**
@@ -149,10 +149,10 @@ function BusinessForm({
     if (description.length > 5000) nextErrors.description = 'حداکثر ۵۰۰۰ نویسه مجاز است'
     if (trimmedEmail && !EMAIL_PATTERN.test(trimmedEmail)) nextErrors.contactEmail = 'ایمیل معتبر نیست'
     if (trimmedPhone && !PHONE_PATTERN.test(trimmedPhone)) nextErrors.contactPhone = 'شماره تلفن معتبر نیست'
-    if (trimmedWebsite && !URL_PATTERN.test(trimmedWebsite)) {
+    if (trimmedWebsite && !safeHttpUrl(trimmedWebsite)) {
       nextErrors.websiteUrl = 'نشانی باید با http:// یا https:// شروع شود'
     }
-    if (trimmedLogo && !URL_PATTERN.test(trimmedLogo) && !UPLOADED_LOGO_PATTERN.test(trimmedLogo)) {
+    if (trimmedLogo && !safeHttpUrl(trimmedLogo) && !UPLOADED_LOGO_PATTERN.test(trimmedLogo)) {
       nextErrors.logoUrl = 'نشانی لوگو باید با http:// یا https:// شروع شود یا فایل آپلودشده باشد'
     }
 
@@ -372,8 +372,8 @@ function BusinessForm({
         <div className="form-grid--full">
           <div className="business-logo-picker">
             <div className="business-logo-picker__preview">
-              {logoUrl.trim() ? (
-                <img src={logoUrl.trim()} alt="پیش‌نمایش لوگو" />
+              {safeMediaSrc(logoUrl) ? (
+                <img src={safeMediaSrc(logoUrl)!} alt="پیش‌نمایش لوگو" referrerPolicy="no-referrer" />
               ) : (
                 <span className="business-logo-picker__empty">لوگو</span>
               )}
