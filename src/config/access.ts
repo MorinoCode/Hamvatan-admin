@@ -33,6 +33,7 @@ export const ADMIN_ONLY_ROUTES = [
   // گیرنده‌ها ایمیل واقعی کاربران‌اند؛ ناظر/مالی به این صف دسترسی ندارند.
   '/notifications',
   '/push',
+  '/app-config',
   '/reports',
   // متن جست‌وجوی کاربران و اولویت‌بندی محتوا؛ نه ناظر و نه مالی.
   '/search-gaps',

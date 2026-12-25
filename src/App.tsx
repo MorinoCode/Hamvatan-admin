@@ -25,6 +25,7 @@ const TeamPage = lazy(() => import('@/pages/TeamPage/TeamPage'))
 const AuditPage = lazy(() => import('@/pages/AuditPage/AuditPage'))
 const OutboxPage = lazy(() => import('@/pages/OutboxPage/OutboxPage'))
 const PushPage = lazy(() => import('@/pages/PushPage/PushPage'))
+const AppConfigPage = lazy(() => import('@/pages/AppConfigPage/AppConfigPage'))
 const ReportsPage = lazy(() => import('@/pages/ReportsPage/ReportsPage'))
 const SearchGapsPage = lazy(() => import('@/pages/SearchGapsPage/SearchGapsPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage/NotFoundPage'))
@@ -156,6 +157,14 @@ export default function App() {
               element={
                 <RequireAdmin path={ROUTE_PATTERNS.push}>
                   <PushPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path={ROUTE_PATTERNS.appConfig}
+              element={
+                <RequireAdmin path={ROUTE_PATTERNS.appConfig}>
+                  <AppConfigPage />
                 </RequireAdmin>
               }
             />

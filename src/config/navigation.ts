@@ -69,6 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: ROUTES.audit, label: 'تاریخچهٔ تغییرات', description: 'چه کسی، کی، چه چیزی را عوض کرد' },
       { to: ROUTES.notifications, label: 'ایمیل‌های سیستم', description: 'ایمیل‌های ارسال‌شده و ارسال دوباره' },
       { to: ROUTES.push, label: 'پوش نوتیفیکیشن', description: 'مشترکان موبایل و وب و ارسال اعلان فوری' },
+      { to: ROUTES.appConfig, label: 'نسخهٔ اپلیکیشن', description: 'حداقل نسخه، آپدیت اجباری و نگهداری iOS و Android' },
       { to: ROUTES.searchGaps, label: 'جست‌وجوهای بی‌نتیجه', description: 'چیزهایی که کاربران پیدا نکردند' },
       { to: ROUTES.ingestClients, label: 'ابزارهای دریافت خبر', description: 'کلید API ابزارهایی که خبر می‌فرستند' },
     ],
