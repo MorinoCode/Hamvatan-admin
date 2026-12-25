@@ -176,6 +176,9 @@ describe('NewsFormModal', () => {
     const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d])
     const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50])
 
+    fireEvent.change(input, { target: { files: [new File([new Uint8Array([1, 2, 3, 4])], 'fake.png', { type: 'image/png' })] } })
+    expect(await screen.findByText('محتوای فایل با نوع تصویر PNG، JPEG یا WebP هم‌خوانی ندارد')).toBeInTheDocument()
+
     const big = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'a.png', { type: 'image/png' })
     fireEvent.change(input, { target: { files: [big] } })
     expect(screen.getByText('حجم تصویر بیشتر از ۲ مگابایت است')).toBeInTheDocument()

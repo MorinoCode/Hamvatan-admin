@@ -1,5 +1,5 @@
 import './AppConfigPage.css'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Badge from '@/components/Badge/Badge'
 import FormAlert from '@/components/FormAlert/FormAlert'
@@ -49,10 +49,6 @@ function PlatformConfigCard({ record }: { record: AppConfigRecord }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
-  useEffect(() => {
-    setDraft(toDraft(record))
-  }, [record])
-
   const mutation = useMutation({
     mutationFn: () =>
       updateAdminAppConfig(record.platform, {
@@ -66,6 +62,7 @@ function PlatformConfigCard({ record }: { record: AppConfigRecord }) {
     onSuccess: (updated) => {
       setErrorMsg(null)
       setFieldErrors({})
+      setDraft(toDraft(updated))
       setSavedAt(updated.updatedAt ?? new Date().toISOString())
       queryClient.setQueryData<AppConfigRecord[]>(['admin', 'app-config'], (current) =>
         (current ?? []).map((item) => (item.platform === updated.platform ? updated : item)),

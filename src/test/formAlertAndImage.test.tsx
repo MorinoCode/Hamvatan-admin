@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import { NEWS_FIELD_LABELS } from '@/lib/fieldLabels'
 import { checkCreativeImage } from '@/lib/adImageHealth'
+import { hasValidImageMagic, inspectAdImage } from '@/lib/creativeImage'
 
 describe('FormAlert fields', () => {
   it('پیام کلی و فیلدهای بدون ورودی را با برچسب فارسی نشان می‌دهد', () => {
@@ -94,5 +95,47 @@ describe('checkCreativeImage', () => {
       bannerRule,
     )
     expect(result).toEqual({ ok: true, warnings: [] })
+  })
+})
+
+describe('creativeImage magic-byte checks', () => {
+  it('JPEG، WebP، نوع غیرمجاز و فایل خالی را به‌درستی بررسی می‌کند', async () => {
+    const jpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'a.jpg', { type: 'image/jpeg' })
+    const badJpeg = new File([new Uint8Array([0x00, 0x00, 0x00])], 'bad.jpg', { type: 'image/jpeg' })
+    const webp = new File(
+      [new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50])],
+      'a.webp',
+      { type: 'image/webp' },
+    )
+    const empty = new File([], 'empty.png', { type: 'image/png' })
+
+    expect(await hasValidImageMagic(jpeg)).toBe(true)
+    expect(await hasValidImageMagic(badJpeg)).toBe(false)
+    expect(await hasValidImageMagic(webp)).toBe(true)
+    expect(await hasValidImageMagic(empty)).toBe(false)
+    await expect(inspectAdImage(badJpeg)).rejects.toThrow('محتوای فایل')
+    await expect(inspectAdImage(empty)).rejects.toThrow('فایل انتخابی خالی است')
+
+    const origCreate = URL.createObjectURL
+    const origRevoke = URL.revokeObjectURL
+    const origImage = globalThis.Image
+    URL.createObjectURL = vi.fn(() => 'blob:mock')
+    URL.revokeObjectURL = vi.fn()
+    globalThis.Image = class {
+      naturalWidth = 800
+      naturalHeight = 400
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_v: string) {
+        queueMicrotask(() => this.onload?.())
+      }
+    } as unknown as typeof Image
+    try {
+      await expect(inspectAdImage(jpeg, { minWidth: 1200 })).rejects.toThrow('عرض تصویر باید حداقل 1200')
+    } finally {
+      URL.createObjectURL = origCreate
+      URL.revokeObjectURL = origRevoke
+      globalThis.Image = origImage
+    }
   })
 })

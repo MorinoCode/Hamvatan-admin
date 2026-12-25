@@ -13,6 +13,7 @@ import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
 import type { BadgeTone } from '@/constants/ads'
 import { env } from '@/config/env'
+import { useAuth } from '@/hooks/useAuth'
 import { useContentReports, useResolveContentReport } from '@/hooks/useContentReports'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -93,6 +94,7 @@ export default function ContentReportsPage() {
     [statusFilter, typeFilter, debouncedSearch, limit, offset],
   )
 
+  const { user } = useAuth()
   const reports = useContentReports(filters)
   const resolve = useResolveContentReport()
   const fieldErrors = fieldErrorsFrom(resolve.error)
@@ -276,6 +278,12 @@ export default function ContentReportsPage() {
                     <button
                       type="button"
                       className="btn btn--danger btn--sm"
+                      disabled={user?.role !== 'admin' && report.targetType === 'news'}
+                      title={
+                        user?.role !== 'admin' && report.targetType === 'news'
+                          ? 'برداشتن خبر فقط برای مدیر کامل مجاز است'
+                          : undefined
+                      }
                       onClick={() => openDialog(report, 'remove')}
                     >
                       برداشتن محتوا

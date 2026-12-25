@@ -350,8 +350,10 @@ describe('IngestClientsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'باطل کن' }))
     expect(m.update).toHaveBeenLastCalledWith(
       { id: '1', patch: { isActive: false } },
-      expect.objectContaining({ onSuccess: expect.any(Function) }),
+      expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
     )
+    act(() => m.update.mock.calls.at(-1)![1].onError(Object.assign(new Error('step'), { code: 'step_up_required' })))
+    act(() => m.update.mock.calls.at(-1)![1].onError(new Error('other')))
     act(() => m.update.mock.calls.at(-1)![1].onSuccess())
   })
 

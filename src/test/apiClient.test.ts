@@ -155,8 +155,11 @@ describe('apiClient', () => {
     await reject({ response: { status: 401 }, config: { url: '/auth/login' } }).catch(() => null)
     expect(onUnauthorized).not.toHaveBeenCalled()
 
-    await reject({ response: { status: 401 }, config: { url: '/admin/news' } }).catch(() => null)
+    await reject({ response: { status: 401 }, config: {} }).catch(() => null)
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
+
+    await reject({ response: { status: 401 }, config: { url: '/admin/news' } }).catch(() => null)
+    expect(onUnauthorized).toHaveBeenCalledTimes(2)
     setUnauthorizedHandler(null)
   })
 })

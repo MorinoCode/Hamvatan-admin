@@ -22,6 +22,7 @@ vi.mock('@/pages/ReportsPage/ReportsPage', () => ({ default: () => <div>گزار
 vi.mock('@/pages/SearchGapsPage/SearchGapsPage', () => ({ default: () => <div>شکاف</div> }))
 vi.mock('@/pages/NewsReviewPage/NewsReviewPage', () => ({ default: () => <div>بازبینی خبر</div> }))
 vi.mock('@/pages/IngestClientsPage/IngestClientsPage', () => ({ default: () => <div>کلاینت‌های ورودی</div> }))
+vi.mock('@/pages/AppConfigPage/AppConfigPage', () => ({ default: () => <div>نسخه اپلیکیشن</div> }))
 vi.mock('@/pages/NotFoundPage/NotFoundPage', () => ({ default: () => <div>پیدا نشد</div> }))
 
 vi.mock('@/components/ErrorBoundary/ErrorBoundary', () => ({
@@ -64,6 +65,7 @@ describe('App routes', () => {
       ['/search-gaps', 'شکاف'],
       ['/news-review', 'بازبینی خبر'],
       ['/ingest-clients', 'کلاینت‌های ورودی'],
+      ['/app-config', 'نسخه اپلیکیشن'],
     ]
     for (const [path, text] of routes) {
       const { unmount } = render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
