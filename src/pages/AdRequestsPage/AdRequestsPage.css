@@ -56,22 +56,6 @@
   white-space: nowrap;
 }
 
-.ad-requests-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
-  font-size: 0.82rem;
-}
-
-.ad-requests-pagination__actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
 .ad-requests-summary {
   display: flex;
   flex-direction: column;
@@ -105,10 +89,6 @@
   margin: 2px 0 0;
   font-size: 0.86rem;
   overflow-wrap: anywhere;
-}
-
-.ad-requests-summary__wide {
-  grid-column: 1 / -1;
 }
 
 @media (max-width: 640px) {

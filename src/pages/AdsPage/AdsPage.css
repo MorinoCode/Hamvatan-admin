@@ -24,19 +24,3 @@
   font-size: 0.78rem;
   white-space: nowrap;
 }
-
-.ads-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
-  font-size: 0.82rem;
-}
-
-.ads-pagination__actions {
-  display: flex;
-  gap: var(--space-2);
-}

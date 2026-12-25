@@ -11,9 +11,17 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/services/apiClient', () => ({
   ApiError: class extends Error {
+    code?: string
     fields?: Record<string, string>
   },
   apiClient: { get: api.get, post: api.post, patch: vi.fn(), delete: vi.fn() },
+}))
+vi.mock('@/components/StepUpPrompt/StepUpPrompt', () => ({
+  default: ({ onVerified }: { onVerified: () => void }) => (
+    <button type="button" onClick={onVerified}>
+      تأیید هویت مجدد
+    </button>
+  ),
 }))
 
 import { approveNews, createNews } from '@/services/adminService'
@@ -166,12 +174,22 @@ describe('پوش نوتیفیکیشن پنل مدیریت', () => {
     fireEvent.click(submitBtn)
     expect(await screen.findByText('خطای سرور')).toBeInTheDocument()
 
+    // خطای step_up_required فرم تأیید را باز می‌کند و پس از تأیید دوباره می‌فرستد
+    api.post.mockRejectedValueOnce(Object.assign(new Error('step'), { code: 'step_up_required' }))
+    fireEvent.click(submitBtn)
+    fireEvent.click(await screen.findByRole('button', { name: 'تأیید هویت مجدد' }))
+    expect(await screen.findByText(/ارسال موفق در این لحظه:/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'بستن' }))
+
     // ارسال موفق
+    fireEvent.click(screen.getByRole('button', { name: 'ارسال اعلان دستی' }))
+    fireEvent.change(screen.getByLabelText(/عنوان اعلان/), { target: { value: 'اطلاعیه مهم' } })
+    fireEvent.change(screen.getByLabelText(/متن کوتاه اعلان/), { target: { value: 'توضیح کامل اطلاعیه' } })
     api.post.mockResolvedValueOnce({
       event: { id: '202', status: 'completed' },
       dispatch: { eventsProcessed: 1, totalSent: 7, totalFailed: 0, totalDeactivated: 0 },
     })
-    fireEvent.click(submitBtn)
+    fireEvent.click(screen.getByRole('button', { name: 'ارسال اعلان' }))
     expect(await screen.findByText(/ارسال موفق در این لحظه:/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'بستن' }))
     expect(screen.queryByText(/ارسال موفق در این لحظه:/)).not.toBeInTheDocument()

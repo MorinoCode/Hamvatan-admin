@@ -1,16 +1,6 @@
 /** اندازه‌های مجاز صفحه در پنل؛ مقدار دیگر در URL نادیده گرفته می‌شود. */
 export const PAGE_SIZES = [20, 50, 100]
 
-/** سقف limit در API عمومی ۵۰ است؛ سایت نباید گزینهٔ بزرگ‌تر پیشنهاد دهد (۴۲۲). */
-export const PUBLIC_PAGE_SIZES = [20, 50]
-
-/**
- * اندازهٔ پیش‌فرض صفحه در **همهٔ** فهرست‌های عمومی (خبر، کاری، متفرقه،
- * کسب‌وکار و لندینگ‌های دسته×شهر). یک مقدار برای همه، تا URL بی‌limit و کلید
- * کش SSR/کلاینت همیشه یکی باشند؛ باید عضو `PUBLIC_PAGE_SIZES` باشد.
- */
-export const PUBLIC_DEFAULT_PAGE_SIZE = 20
-
 export type ListMode = 'offset' | 'cursor'
 
 export interface ListUrlOptions {

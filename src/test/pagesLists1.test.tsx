@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
+  useAuth: vi.fn(() => ({ user: { role: 'admin' } })),
   useContentReports: vi.fn(),
   useResolveContentReport: vi.fn(),
   useAdminJobs: vi.fn(),
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   useDebouncedValue: vi.fn((value: unknown) => value),
 }))
 
+vi.mock('@/hooks/useAuth', () => ({ useAuth: mocks.useAuth }))
 vi.mock('@/hooks/useContentReports', () => ({
   useContentReports: mocks.useContentReports,
   useResolveContentReport: mocks.useResolveContentReport,
@@ -214,6 +216,23 @@ describe('ContentReportsPage', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'برداشتن محتوا' })[0])
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByText(/از سایت برداشته می‌شود/)).toBeInTheDocument()
+  })
+
+  it('برای نقش غیر از مدیر کامل، برداشتن گزارش خبر را غیرفعال می‌کند', () => {
+    mocks.useAuth.mockReturnValue({ user: { role: 'moderator' } })
+    mocks.useContentReports.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: { items: [{ ...report, targetType: 'news' }], total: 1 },
+    })
+    try {
+      renderPage()
+      const btn = screen.getByRole('button', { name: 'برداشتن محتوا' })
+      expect(btn).toBeDisabled()
+      expect(btn).toHaveAttribute('title', 'برداشتن خبر فقط برای مدیر کامل مجاز است')
+    } finally {
+      mocks.useAuth.mockReturnValue({ user: { role: 'admin' } })
+    }
   })
 })
 
