@@ -424,6 +424,25 @@ describe('ReportsPage', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('خطای step_up و خطای عمومی را روی ساخت لینک گزارش مدیریت می‌کند', async () => {
+    const { ApiError } = await import('@/services/apiClient')
+    linkMutateAsync.mockRejectedValueOnce(new ApiError('نیاز', { code: 'step_up_required' }))
+    renderPage()
+    fireEvent.click(screen.getAllByRole('button', { name: 'لینک گزارش' })[0])
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأیید مجدد' })).toBeInTheDocument())
+    linkMutateAsync.mockResolvedValueOnce({ path: '/r/2' })
+    fireEvent.click(screen.getByRole('button', { name: 'تأیید مجدد' }))
+    await waitFor(() => expect(screen.getByDisplayValue('https://api.example/report')).toBeInTheDocument())
+
+    linkMutateAsync.mockRejectedValueOnce(new Error('خطای لینک'))
+    fireEvent.click(screen.getAllByRole('button', { name: 'لینک گزارش' })[0])
+    expect(await screen.findByText('خطای لینک')).toBeInTheDocument()
+
+    linkMutateAsync.mockRejectedValueOnce('bad')
+    fireEvent.click(screen.getAllByRole('button', { name: 'لینک گزارش' })[0])
+    expect(await screen.findByText('ساخت لینک گزارش ممکن نشد')).toBeInTheDocument()
+  })
 })
 
 describe('باقی‌مانده خبر و تیم', () => {

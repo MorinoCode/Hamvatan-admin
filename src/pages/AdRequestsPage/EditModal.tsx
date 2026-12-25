@@ -259,8 +259,8 @@ export default function EditModal({ item: editing, onClose }: EditModalProps) {
           onChange={(event) => setContent({ ...content, description: event.target.value })}
           rows={3}
         />
-        {content.imageUrl && (
-          <img className="ad-requests-summary__image" src={content.imageUrl} alt="" />
+        {safeMediaSrc(content.imageUrl) && (
+          <img className="ad-requests-summary__image" src={safeMediaSrc(content.imageUrl)!} alt="" />
         )}
       </div>
     </Modal>

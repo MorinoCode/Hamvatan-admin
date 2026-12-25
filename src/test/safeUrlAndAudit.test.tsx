@@ -12,6 +12,8 @@ describe('safeHttpUrl و safeMediaSrc', () => {
     expect(safeHttpUrl(null)).toBeNull()
 
     expect(safeMediaSrc('/api/media/news/a.png')).toBe('/api/media/news/a.png')
+    expect(safeMediaSrc('   ')).toBeNull()
+    expect(safeMediaSrc('/api/media/\nx.png')).toBeNull()
     expect(safeMediaSrc('//evil.example/x.png')).toBeNull()
     expect(safeMediaSrc('/api\\x.png')).toBeNull()
     expect(safeMediaSrc('javascript:alert(1)')).toBeNull()

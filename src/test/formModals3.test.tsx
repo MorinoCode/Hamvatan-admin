@@ -345,6 +345,15 @@ describe('حالت‌های تعاملی باقی‌مانده آگهی', () => 
     renderNew()
     expect(screen.getByRole('button', { name: 'در حال ذخیره…' })).toBeDisabled()
   })
+
+  it('نشانی‌های ناامن تصویر و مقصد را رد می‌کند', () => {
+    render(<AdFormModal open ad={ad} advertisers={advertisers} campaigns={campaigns} placements={placements} onClose={vi.fn()} />)
+    fireEvent.change(document.querySelector('#ad-image')!, { target: { value: 'javascript:alert(1)' } })
+    fireEvent.change(screen.getByLabelText('نشانی مقصد', { exact: false }), { target: { value: 'javascript:alert(2)' } })
+    fireEvent.submit(document.getElementById('ad-form')!)
+    expect(screen.getByText(/نشانی تصویر باید با http/)).toBeInTheDocument()
+    expect(screen.getByText(/نشانی مقصد باید با http/)).toBeInTheDocument()
+  })
 })
 
 describe('باز بودن اولیهٔ تنظیمات بیشتر آگهی ویرایشی', () => {

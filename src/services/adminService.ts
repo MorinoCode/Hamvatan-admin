@@ -74,10 +74,6 @@ import type {
   UploadedAdImage,
 } from '@/types'
 
-export interface SaveAdResult {
-  ad: AdminAd
-}
-
 export function fetchAds(filters: AdminAdFilters = {}): Promise<AdminAdList> {
   return apiClient.get<AdminAdList>('/admin/ads', { params: filters })
 }
