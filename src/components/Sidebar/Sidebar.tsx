@@ -16,51 +16,26 @@ function PendingBadge({ count }: { count: number }) {
   )
 }
 
-// منوی کنار فقط «بخش»ها را نشان می‌دهد (حداکثر ۵ ردیف)؛ صفحه‌های هر بخش
-// به‌صورت تب بالای محتوا می‌آیند (SectionTabs). هر بخش به اولین صفحهٔ مجاز می‌رود.
+/**
+ * منوی کنار ساده و دسته‌بندی‌شده بدون آیکون و متن اضافی:
+ * مسیرهای مرتبط در دسته‌های مفهومی مستقیم در دسترس‌اند.
+ */
 export default function Sidebar() {
   const { user } = useAuth()
   const { pathname } = useLocation()
-  // همان کوئری داشبورد (کش مشترک)؛ عدد کنار هر بخش = کارهای منتظر رسیدگی.
   const attention = useDashboard().data?.attention
 
   const showDashboard = canOpenRoute(user?.role, DASHBOARD_NAV_ITEM.to)
-  const sections = NAV_GROUPS.map((group) => ({
+  const groups = NAV_GROUPS.map((group) => ({
     ...group,
     items: visibleNavItems(group.items, user?.role),
   })).filter((group) => group.items.length > 0)
-  const mainSections = sections.filter((group) => !group.advanced)
-  const advancedSections = sections.filter((group) => group.advanced)
-
-  function renderSection(group: (typeof sections)[number]) {
-    const isActive = group.items.some((item) => matchesNavPath(pathname, item.to))
-    const pending = group.items.reduce((sum, item) => sum + attentionCountFor(attention, item.to), 0)
-    return (
-      <NavLink
-        key={group.id}
-        to={group.items[0].to}
-        className={`sidebar__link${isActive ? ' is-active' : ''}${group.advanced ? ' sidebar__link--muted' : ''}`}
-        aria-current={isActive ? 'page' : undefined}
-      >
-        <span className="sidebar__link-row">
-          <span className="sidebar__link-label">{group.label}</span>
-          <PendingBadge count={pending} />
-        </span>
-        <span className="sidebar__link-description">{group.description}</span>
-      </NavLink>
-    )
-  }
 
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
-        <span className="sidebar__logo" aria-hidden="true">
-          T
-        </span>
-        <div className="sidebar__brand-text">
-          <strong>{env.appName}</strong>
-          <span>پنل مدیریت</span>
-        </div>
+        <strong>{env.appName}</strong>
+        <span>پنل مدیریت</span>
       </div>
 
       <nav className="sidebar__nav" aria-label="منوی مدیریت">
@@ -68,26 +43,39 @@ export default function Sidebar() {
           <NavLink
             to={DASHBOARD_NAV_ITEM.to}
             end
-            className={({ isActive }) => `sidebar__link ${isActive ? 'is-active' : ''}`}
+            className={({ isActive }) => `sidebar__link${isActive ? ' is-active' : ''}`}
           >
             <span className="sidebar__link-label">{DASHBOARD_NAV_ITEM.label}</span>
-            <span className="sidebar__link-description">{DASHBOARD_NAV_ITEM.description}</span>
           </NavLink>
         )}
 
-        {mainSections.map(renderSection)}
-
-        {advancedSections.length > 0 && (
-          <>
-            <span className="sidebar__divider" role="separator" />
-            {advancedSections.map(renderSection)}
-          </>
-        )}
+        {groups.map((group) => (
+          <div key={group.id} className="sidebar__group">
+            <div className="sidebar__group-label">{group.label}</div>
+            <div className="sidebar__group-items">
+              {group.items.map((item) => {
+                const isActive = matchesNavPath(pathname, item.to)
+                const pending = attentionCountFor(attention, item.to)
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={`sidebar__link${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
+                  >
+                    <span className="sidebar__link-label">{item.label}</span>
+                    <PendingBadge count={pending} />
+                  </NavLink>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       <div className="sidebar__foot">
         <a className="sidebar__site-link" href={env.siteUrl} target="_blank" rel="noreferrer">
-          مشاهده سایت ↗
+          مشاهده سایت
         </a>
       </div>
     </aside>

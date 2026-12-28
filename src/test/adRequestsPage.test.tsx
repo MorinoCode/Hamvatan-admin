@@ -325,7 +325,7 @@ describe('AdRequestsPage', () => {
     fireEvent.change(screen.getByLabelText('توضیح برای آگهی‌دهنده'), { target: { value: 'تکراری' } })
     fireEvent.click(screen.getByRole('button', { name: 'رد درخواست' }))
     expect(rejectMutate).toHaveBeenCalledWith(
-      { id: 'r1', note: 'تکراری', reason: 'duplicate' },
+      { id: 'r1', note: 'تکراری', reason: 'duplicate', version: 2 },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     )
     act(() => rejectMutate.mock.calls[0][1].onSuccess())
@@ -336,7 +336,7 @@ describe('AdRequestsPage', () => {
     fireEvent.change(screen.getByLabelText('چه اطلاعاتی لازم است؟'), { target: { value: 'شماره' } })
     fireEvent.click(send)
     expect(needsMutate).toHaveBeenCalledWith(
-      { id: 'r1', note: 'شماره' },
+      { id: 'r1', note: 'شماره', version: 2 },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     )
 
@@ -666,7 +666,7 @@ describe('شاخه‌های باقی‌ماندهٔ درخواست‌ها', () =
     fireEvent.click(screen.getAllByRole('button', { name: 'رد' })[0])
     fireEvent.click(screen.getByRole('button', { name: 'رد درخواست' }))
     expect(rejectMutate).toHaveBeenCalledWith(
-      { id: 'r1', note: null, reason: undefined },
+      { id: 'r1', note: null, reason: undefined, version: 2 },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     )
     fireEvent.click(screen.getByRole('button', { name: 'انصراف' }))

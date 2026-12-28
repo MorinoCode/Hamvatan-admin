@@ -200,11 +200,10 @@ describe('config', () => {
     expect(queryClient.getDefaultOptions().mutations!.retry).toBe(0)
   })
 
-  it('همهٔ آیتم‌های منو مسیر و متن دارند', () => {
+  it('همهٔ آیتم‌های منو مسیر و برچسب دارند', () => {
     expect(new Set(NAV_ITEMS.map((item) => item.to)).size).toBe(NAV_ITEMS.length)
     for (const item of NAV_ITEMS) {
       expect(item.label).toBeTruthy()
-      expect(item.description).toBeTruthy()
     }
   })
 

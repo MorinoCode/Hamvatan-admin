@@ -97,10 +97,7 @@ export default function IngestClientsPage() {
 
   return (
     <div className="stack">
-      <PageHeader
-        title="ابزارهای دریافت خبر"
-        description="هر ابزاری که خبر ترجمه‌شده به سایت می‌فرستد، یک کلید API جدا دارد. کلید را فقط به سازندهٔ همان ابزار بدهید."
-      />
+      <PageHeader title="ابزارهای دریافت خبر" />
 
       {created && (
         <section className="panel ingest-key" aria-live="polite">

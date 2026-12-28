@@ -279,7 +279,7 @@ describe('JobFormModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره آگهی' }))
     expect(screen.getByText('حداقل حقوق نباید بیشتر از حداکثر باشد')).toBeInTheDocument()
     expect(screen.getByText('توضیحات حداکثر ۲۰۰۰۰ نویسه است')).toBeInTheDocument()
-    expect(screen.getByText('برای انتشار، ایمیل تماس یا نشانی درخواست را وارد کنید')).toBeInTheDocument()
+    expect(screen.getByText('برای انتشار، ایمیل تماس، شماره تماس یا نشانی درخواست را وارد کنید')).toBeInTheDocument()
   })
 
   it('بدون دسته خطا می‌دهد و آگهی جدید را می‌سازد', () => {

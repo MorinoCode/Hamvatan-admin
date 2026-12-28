@@ -83,7 +83,6 @@ export default function NewsReviewPage() {
     <div className="stack">
       <PageHeader
         title="خبرهای خودکار"
-        description="خبرهایی که ابزار خودکار از سایت‌های دیگر گرفته و ترجمه کرده است. تا شما تأیید نکنید، در سایت دیده نمی‌شوند."
         action={
           <Link className="btn btn--ghost" to={ROUTES.ingestClients}>
             کلیدهای ابزار
@@ -154,7 +153,7 @@ export default function NewsReviewPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    خبر اصلی در سایت منبع ↗
+                    خبر اصلی در سایت منبع
                   </a>
                 )}
                 <div className="review-card__actions">

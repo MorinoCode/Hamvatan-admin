@@ -2,10 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  createAdvertiser: vi.fn(),
-  updateAdvertiser: vi.fn(),
-  createCampaign: vi.fn(),
-  updateCampaign: vi.fn(),
   createClassified: vi.fn(),
   updateClassified: vi.fn(),
   createBusiness: vi.fn(),
@@ -14,14 +10,6 @@ const mocks = vi.hoisted(() => ({
   inspectLogoImage: vi.fn(),
 }))
 
-vi.mock('@/hooks/useAdvertisers', () => ({
-  useCreateAdvertiser: mocks.createAdvertiser,
-  useUpdateAdvertiser: mocks.updateAdvertiser,
-}))
-vi.mock('@/hooks/useCampaigns', () => ({
-  useCreateCampaign: mocks.createCampaign,
-  useUpdateCampaign: mocks.updateCampaign,
-}))
 vi.mock('@/hooks/useAdminClassifieds', () => ({
   useCreateClassified: mocks.createClassified,
   useUpdateClassified: mocks.updateClassified,
@@ -40,16 +28,10 @@ vi.mock('@/lib/businessLogo', () => {
   }
 })
 
-import AdvertiserFormModal from '@/components/AdvertiserFormModal/AdvertiserFormModal'
-import CampaignFormModal from '@/components/CampaignFormModal/CampaignFormModal'
 import ClassifiedFormModal from '@/components/ClassifiedFormModal/ClassifiedFormModal'
 import BusinessFormModal from '@/components/BusinessFormModal/BusinessFormModal'
 import { LogoImageError } from '@/lib/businessLogo'
 
-const createAdv = vi.fn()
-const updateAdv = vi.fn()
-const createCamp = vi.fn()
-const updateCamp = vi.fn()
 const createCls = vi.fn()
 const updateCls = vi.fn()
 const createBiz = vi.fn()
@@ -64,133 +46,13 @@ const mutation = (mutate = vi.fn(), extra: Record<string, unknown> = {}) => ({
 })
 
 beforeEach(() => {
-  for (const fn of [createAdv, updateAdv, createCamp, updateCamp, createCls, updateCls, createBiz, updateBiz, uploadMutate]) fn.mockReset()
+  for (const fn of [createCls, updateCls, createBiz, updateBiz, uploadMutate]) fn.mockReset()
   mocks.inspectLogoImage.mockReset().mockResolvedValue({ width: 10, height: 10 })
-  mocks.createAdvertiser.mockReturnValue(mutation(createAdv))
-  mocks.updateAdvertiser.mockReturnValue(mutation(updateAdv))
-  mocks.createCampaign.mockReturnValue(mutation(createCamp))
-  mocks.updateCampaign.mockReturnValue(mutation(updateCamp))
   mocks.createClassified.mockReturnValue(mutation(createCls))
   mocks.updateClassified.mockReturnValue(mutation(updateCls))
   mocks.createBusiness.mockReturnValue(mutation(createBiz))
   mocks.updateBusiness.mockReturnValue(mutation(updateBiz))
   mocks.uploadLogo.mockReturnValue(mutation(uploadMutate))
-})
-
-describe('AdvertiserFormModal', () => {
-  it('بسته بودن را نشان نمی‌دهد و فرم جدید را با اعتبارسنجی می‌فرستد', () => {
-    const onClose = vi.fn()
-    const { unmount } = render(<AdvertiserFormModal open={false} advertiser={null} onClose={onClose} />)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    unmount()
-
-    render(<AdvertiserFormModal open advertiser={null} onClose={onClose} />)
-    fireEvent.change(screen.getByLabelText(/^نام آگهی‌دهنده/), { target: { value: '  ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    expect(screen.getByText('نام آگهی‌دهنده را وارد کنید')).toBeInTheDocument()
-    expect(createAdv).not.toHaveBeenCalled()
-
-    fireEvent.change(screen.getByLabelText(/^نام آگهی‌دهنده/), { target: { value: ' نورد ' } })
-    fireEvent.change(screen.getByLabelText('ایمیل تماس', { exact: false }), { target: { value: ' a@b.se ' } })
-    fireEvent.change(screen.getByLabelText('وب‌سایت', { exact: false }), { target: { value: ' https://a.se ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    expect(createAdv).toHaveBeenCalledWith(
-      { name: 'نورد', contactEmail: 'a@b.se', websiteUrl: 'https://a.se' },
-      expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
-    )
-    act(() => createAdv.mock.calls[0][1].onSuccess())
-    expect(onClose).toHaveBeenCalled()
-    act(() => createAdv.mock.calls[0][1].onError({ fields: { name: 'تکراری' } }))
-    expect(screen.getByText('تکراری')).toBeInTheDocument()
-  })
-
-  it('ویرایش، خطای عمومی و حالت انتظار را پوشش می‌دهد', () => {
-    const onClose = vi.fn()
-    mocks.updateAdvertiser.mockReturnValue(mutation(updateAdv, { isPending: true, error: new Error('خطا') }))
-    render(
-      <AdvertiserFormModal
-        open
-        advertiser={{ id: 'a1', name: 'قدیمی', contactEmail: null, websiteUrl: null, createdAt: '', updatedAt: '' } as never}
-        onClose={onClose}
-      />,
-    )
-    expect(screen.getByText('ویرایش آگهی‌دهنده')).toBeInTheDocument()
-    expect(screen.getByText('خطا')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'در حال ذخیره…' })).toBeDisabled()
-    fireEvent.change(screen.getByLabelText(/^نام آگهی‌دهنده/), { target: { value: 'جدید' } })
-    fireEvent.submit(document.getElementById('advertiser-form')!)
-    expect(updateAdv).toHaveBeenCalledWith(
-      { id: 'a1', payload: { name: 'جدید', contactEmail: null, websiteUrl: null } },
-      expect.any(Object),
-    )
-  })
-})
-
-describe('CampaignFormModal', () => {
-  const advertisers = [{ id: 'a1', name: 'آگهی‌دهنده' }] as never
-  const existing = {
-    id: 'c1',
-    advertiserId: 'a1',
-    name: 'کمپین',
-    status: 'active',
-    startsAt: '2026-01-01T10:00:00.000Z',
-    endsAt: '2026-02-01T10:00:00.000Z',
-    budgetTotal: 500,
-    version: 3,
-  } as never
-
-  it('اعتبارسنجی تاریخ و نام را انجام می‌دهد و کمپین جدید می‌سازد', () => {
-    const onClose = vi.fn()
-    render(<CampaignFormModal open campaign={null} advertisers={advertisers} onClose={onClose} />)
-    fireEvent.change(screen.getByLabelText(/^نام کمپین/), { target: { value: ' ' } })
-    fireEvent.change(screen.getByLabelText(/^شروع/), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText(/^پایان/), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    expect(screen.getByText('نام کمپین را وارد کنید')).toBeInTheDocument()
-    expect(screen.getByText('زمان شروع را انتخاب کنید')).toBeInTheDocument()
-    expect(screen.getByText('زمان پایان را انتخاب کنید')).toBeInTheDocument()
-
-    fireEvent.change(screen.getByLabelText(/^نام کمپین/), { target: { value: 'پاییز' } })
-    fireEvent.change(screen.getByLabelText(/^شروع/), { target: { value: '2026-03-01T10:00' } })
-    fireEvent.change(screen.getByLabelText(/^پایان/), { target: { value: '2026-02-01T10:00' } })
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    expect(screen.getByText('پایان باید بعد از شروع باشد')).toBeInTheDocument()
-    expect(createCamp).not.toHaveBeenCalled()
-
-    fireEvent.change(screen.getByLabelText(/^پایان/), { target: { value: '2026-03-02T10:00' } })
-    fireEvent.change(screen.getByLabelText('وضعیت', { exact: false }), { target: { value: 'active' } })
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    expect(createCamp).toHaveBeenCalledWith(
-      expect.objectContaining({ advertiserId: 'a1', name: 'پاییز', status: 'active', budgetTotal: null }),
-      expect.any(Object),
-    )
-    act(() => createCamp.mock.calls[0][1].onError({ fields: { name: 'سرور' } }))
-    expect(screen.getByText('سرور')).toBeInTheDocument()
-  })
-
-  it('ویرایش با نسخه و مبلغ و خطای عمومی را مدیریت می‌کند', () => {
-    const onClose = vi.fn()
-    mocks.updateCampaign.mockReturnValue(mutation(updateCamp, { isPending: true, error: new Error('خطای کمپین') }))
-    render(<CampaignFormModal open campaign={existing} advertisers={advertisers} onClose={onClose} />)
-    expect(screen.getByText('ویرایش کمپین')).toBeInTheDocument()
-    expect(screen.getByText('خطای کمپین')).toBeInTheDocument()
-    expect(screen.getByLabelText('آگهی‌دهنده', { exact: false })).toBeDisabled()
-    expect(screen.getByLabelText('مبلغ قرارداد (کرون)', { exact: false })).toHaveValue(500)
-    fireEvent.submit(document.getElementById('campaign-form')!)
-    expect(updateCamp).toHaveBeenCalledWith(
-      {
-        id: 'c1',
-        payload: expect.objectContaining({ name: 'کمپین', status: 'active', budgetTotal: 500, version: 3 }),
-      },
-      expect.any(Object),
-    )
-  })
-
-  it('بدون آگهی‌دهنده خطا می‌دهد و انتخاب پیش‌فرض را اعمال می‌کند', () => {
-    render(<CampaignFormModal open campaign={null} advertisers={[]} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    expect(screen.getByText('آگهی‌دهنده را انتخاب کنید')).toBeInTheDocument()
-  })
 })
 
 describe('ClassifiedFormModal', () => {
@@ -403,40 +265,9 @@ describe('BusinessFormModal', () => {
 describe('حالت‌های تعاملی باقی‌مانده فرم‌ها', () => {
   it('فرم‌های بسته چیزی رندر نمی‌کنند', () => {
     const options = { categories: [], cities: [], sources: [] } as never
-    render(<AdvertiserFormModal open={false} advertiser={null} onClose={vi.fn()} />)
-    render(<CampaignFormModal open={false} campaign={null} advertisers={[]} onClose={vi.fn()} />)
     render(<ClassifiedFormModal open={false} item={null} options={options} onClose={vi.fn()} />)
     render(<BusinessFormModal open={false} business={null} options={options} onClose={vi.fn()} />)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
-  it('ویرایش آگهی‌دهنده را می‌فرستد و بازگشت‌ها را اجرا می‌کند', () => {
-    const onClose = vi.fn()
-    render(<AdvertiserFormModal open advertiser={{ id: 'a1', name: 'ن', contactEmail: '', websiteUrl: '' } as never} onClose={onClose} />)
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    act(() => updateAdv.mock.calls[0][1].onSuccess())
-    expect(onClose).toHaveBeenCalled()
-    act(() => updateAdv.mock.calls[0][1].onError(new Error('عمومی')))
-    expect(screen.queryByText('عمومی')).not.toBeInTheDocument()
-  })
-
-  it('انتخاب آگهی‌دهنده و مبلغ کمپین را تغییر می‌دهد', () => {
-    const onClose = vi.fn()
-    render(
-      <CampaignFormModal
-        open
-        campaign={null}
-        advertisers={[{ id: 'a1', name: 'اول' }, { id: 'a2', name: 'دوم' }] as never}
-        onClose={onClose}
-      />,
-    )
-    fireEvent.change(screen.getByLabelText('آگهی‌دهنده', { exact: false }), { target: { value: 'a2' } })
-    fireEvent.change(screen.getByLabelText(/^نام کمپین/), { target: { value: 'کمپین نو' } })
-    fireEvent.change(screen.getByLabelText('مبلغ قرارداد (کرون)', { exact: false }), { target: { value: '99' } })
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    act(() => createCamp.mock.calls[0][1].onSuccess())
-    expect(onClose).toHaveBeenCalled()
-    expect(createCamp).toHaveBeenCalledWith(expect.objectContaining({ advertiserId: 'a2', budgetTotal: 99 }), expect.any(Object))
   })
 
   it('تاریخ نامعتبر، نبود دسته و تغییر فیلدهای متفرقه را پوشش می‌دهد', () => {
@@ -510,19 +341,7 @@ describe('بازگشت‌های خطا و موفقیت مودال‌های کو�
     expect(screen.getByText('آپلود لوگو ناموفق بود')).toBeInTheDocument()
   })
 
-  it('خطای فیلد کمپین و متفرقه و دستهٔ خالی را می‌پوشاند', () => {
-    mocks.updateCampaign.mockReturnValue(mutation(updateCamp, { error: { fields: { name: 'نام خطا' } } }))
-    render(<CampaignFormModal open campaign={{ id: 'c1', advertiserId: 'a1', name: 'کمپین', startsAt: '2026-01-01T00:00:00Z', endsAt: '2026-02-01T00:00:00Z', status: 'active', version: 1, budgetTotal: null } as never} advertisers={[{ id: 'a1', name: 'آ' }] as never} onClose={vi.fn()} />)
-    fireEvent.submit(document.getElementById('campaign-form')!)
-    const opts = updateCamp.mock.calls[0][1] as { onError: (e: unknown) => void; onSuccess: () => void }
-    fireEvent.change(screen.getByLabelText(/^نام کمپین/), { target: { value: 'کمپین نو' } })
-    fireEvent.submit(document.getElementById('campaign-form')!)
-    const fresh = updateCamp.mock.calls[0][1] as { onError: (e: unknown) => void; onSuccess: () => void }
-    act(() => fresh.onError({ fields: { name: 'نام خطا' } }))
-    act(() => fresh.onError(null))
-    act(() => fresh.onSuccess())
-    expect(opts).toBeDefined()
-
+  it('دستهٔ خالی متفرقه را می‌پوشاند', () => {
     render(<ClassifiedFormModal open item={null} options={{ categories: [], cities: [] } as never} onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره آگهی' }))
     expect(screen.getByText('دسته آگهی را انتخاب کنید')).toBeInTheDocument()

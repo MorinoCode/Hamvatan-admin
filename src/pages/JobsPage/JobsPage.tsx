@@ -118,7 +118,6 @@ export default function JobsPage() {
     <div className="stack">
       <PageHeader
         title="آگهی‌های کاری"
-        description="همهٔ آگهی‌های استخدام سایت. هر تغییری که این‌جا بدهید بلافاصله در سایت دیده می‌شود."
         action={
           <button
             type="button"
@@ -141,13 +140,14 @@ export default function JobsPage() {
         </FormAlert>
       )}
 
-      <form
-        className="panel"
-        onSubmit={(event) => {
-          event.preventDefault()
-          resetToFirstPage()
-        }}
-      >
+      {/* div نه form: Pagination داخل این پنل یک <form> برای «پرش به صفحه» دارد. */}
+      <div className="panel">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            resetToFirstPage()
+          }}
+        >
         <FilterBar
           filters={
             <>
@@ -203,6 +203,7 @@ export default function JobsPage() {
               placeholder="عنوان، شرکت، متن یا نشانی"
             />
         </FilterBar>
+        </form>
 
         {jobs.isPending && <PageLoader label="در حال دریافت آگهی‌های کاری…" />}
 
@@ -247,7 +248,7 @@ export default function JobsPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      مشاهده در سایت ↗
+                      مشاهده در سایت
                     </a>
                   ) : (
                     <span className="table__meta">در سایت منتشر نشده</span>
@@ -294,7 +295,7 @@ export default function JobsPage() {
           onOffsetChange={setOffset}
           onSizeChange={setSize}
         />
-      </form>
+      </div>
 
       <JobFormModal
         open={formOpen}

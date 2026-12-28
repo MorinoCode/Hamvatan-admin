@@ -59,3 +59,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.listings-preview {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.listings-preview__meta {
+  font-size: 0.78rem;
+  margin-bottom: var(--space-2);
+}
+
+.listings-preview__body {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow-y: auto;
+}

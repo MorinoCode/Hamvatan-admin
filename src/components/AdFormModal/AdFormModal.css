@@ -2,6 +2,31 @@
   display: grid;
 }
 
+.ad-placement-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ad-placement-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ad-placement-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ad-placement-group__title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-500);
+}
+
 .checkbox-card.is-checked {
   border-color: var(--brand-500);
   background: var(--brand-50);

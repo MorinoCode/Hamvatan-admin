@@ -5,86 +5,29 @@ import DataTable from '@/components/DataTable/DataTable'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import FilterBar from '@/components/FilterBar/FilterBar'
 import FormAlert from '@/components/FormAlert/FormAlert'
-import FormField from '@/components/FormField/FormField'
-import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import CursorPagination from '@/components/Pagination/CursorPagination'
 import SelectField from '@/components/SelectField/SelectField'
-import TextareaField from '@/components/TextareaField/TextareaField'
-import type { BadgeTone } from '@/constants/ads'
 import { useAdminListingsCursor, useApproveListing, useRejectListing } from '@/hooks/useAdminListings'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useListUrlState } from '@/hooks/useListUrlState'
 import { fieldErrorsFrom } from '@/services/adminService'
-import { LISTING_FIELD_LABELS } from '@/lib/fieldLabels'
 import type { AdminListing, AdminListingFilters, ListingKind, ListingStatus } from '@/types'
 import { formatDateTime, formatNumber } from '@/utils/format'
 import { safeMediaSrc } from '@/utils/safeUrl'
-
-
-const KIND_LABELS: Record<ListingKind, string> = {
-  classified: 'متفرقه',
-  job: 'کاری',
-}
-
-const STATUS_LABELS: Record<ListingStatus, string> = {
-  draft: 'پیش‌نویس',
-  pending_review: 'در انتظار بازبینی',
-  active: 'منتشرشده',
-  paused: 'متوقف',
-  expired: 'منقضی',
-  rejected: 'ردشده',
-}
-
-const STATUS_TONE: Record<ListingStatus, BadgeTone> = {
-  draft: 'muted',
-  pending_review: 'warning',
-  active: 'success',
-  paused: 'info',
-  expired: 'muted',
-  rejected: 'danger',
-}
-
-const REJECTION_REASONS = [
-  { value: 'incomplete', label: 'اطلاعات ناقص' },
-  { value: 'incompatible', label: 'ناسازگار با دسته' },
-  { value: 'prohibited', label: 'محتوای غیرمجاز' },
-  { value: 'duplicate', label: 'تکراری' },
-  { value: 'other', label: 'سایر' },
-]
-
-function ageLabel(value: string) {
-  const hours = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 3_600_000))
-  if (hours < 24) return `${formatNumber(hours)} ساعت`
-  return `${formatNumber(Math.floor(hours / 24))} روز`
-}
-
-function priceLabel(item: AdminListing) {
-  if (item.kind === 'job') {
-    if (item.salaryMin === null && item.salaryMax === null) return 'حقوق توافقی'
-    const min = item.salaryMin === null ? null : formatNumber(item.salaryMin)
-    const max = item.salaryMax === null ? null : formatNumber(item.salaryMax)
-    if (min && max) return `${min}–${max} SEK`
-    return `${min ?? max} SEK`
-  }
-  if (item.priceType === 'free') return 'رایگان'
-  if (item.priceType === 'negotiable' || item.priceAmount === null) return 'توافقی'
-  return `${formatNumber(item.priceAmount)} SEK`
-}
-
-/** اعتبارسنجی سمت کلاینت دقیقاً همان قواعد سرور را آینه می‌کند. */
-function validateNote(note: string) {
-  if (!note.trim()) return 'دلیل رد را برای آگهی‌دهنده بنویسید'
-  if (note.trim().length > 500) return 'توضیح حداکثر ۵۰۰ نویسه است'
-  return ''
-}
-
-function validateDuration(value: number) {
-  if (!Number.isInteger(value) || value < 1 || value > 90) return 'مدت انتشار باید بین ۱ تا ۹۰ روز باشد'
-  return ''
-}
+import ListingActionModals from './ListingActionModals'
+import {
+  ageLabel,
+  KIND_LABELS,
+  priceLabel,
+  REJECTION_REASONS,
+  STATUS_LABELS,
+  STATUS_TONE,
+  validateDuration,
+  validateNote,
+} from './listingLabels'
 
 // ستون‌های جدول؛ بیرون از کامپوننت تا در هر رندر ساخته نشود.
 const TABLE_COLUMNS = [
@@ -167,7 +110,11 @@ export default function ListingsPage() {
     setLocalErrors(error ? { durationDays: error } : {})
     if (error) return
     approve.mutate(
-      { kind: approving!.kind, id: approving!.id, payload: { durationDays } },
+      {
+        kind: approving!.kind,
+        id: approving!.id,
+        payload: { durationDays, version: approving!.version },
+      },
       { onSuccess: () => setApproving(null) },
     )
   }
@@ -181,7 +128,7 @@ export default function ListingsPage() {
       {
         kind: rejecting!.kind,
         id: rejecting!.id,
-        payload: { note: trimmed, reason: reason || undefined },
+        payload: { note: trimmed, reason: reason || undefined, version: rejecting!.version },
       },
       { onSuccess: () => setRejecting(null) },
     )
@@ -189,10 +136,7 @@ export default function ListingsPage() {
 
   return (
     <div className="stack">
-      <PageHeader
-        title="آگهی‌های کاربران"
-        description="آگهی‌های متفرقه و کاری که از فرم سایت ثبت می‌شوند در انتظار بازبینی می‌مانند. تأیید، آگهی را همان لحظه منتشر می‌کند؛ رد با دلیل به آگهی‌دهنده اعلام می‌شود."
-      />
+      <PageHeader title="آگهی‌های کاربران" />
 
       <form
         className="panel"
@@ -248,34 +192,32 @@ export default function ListingsPage() {
             </>
           }
           trailing={
-            <>
-              <span className="listings-count muted">
-                {formatNumber(items.length)} نتیجه در این صفحه · صف: {formatNumber(
-                  summary?.pending ?? 0,
-                )} در انتظار
-                {` (${formatNumber(summary?.pendingClassified ?? 0)} متفرقه، ${formatNumber(
-                  summary?.pendingJob ?? 0,
-                )} کاری)`}
-                {summary?.duplicates
-                  ? ` · ${formatNumber(summary.duplicates)} تکراری`
-                  : ''}
-              </span>
-            </>
+            <span className="listings-count muted">
+              {formatNumber(items.length)} نتیجه در این صفحه · صف: {formatNumber(
+                summary?.pending ?? 0,
+              )} در انتظار
+              {` (${formatNumber(summary?.pendingClassified ?? 0)} متفرقه، ${formatNumber(
+                summary?.pendingJob ?? 0,
+              )} کاری)`}
+              {summary?.duplicates
+                ? ` · ${formatNumber(summary.duplicates)} تکراری`
+                : ''}
+            </span>
           }
         >
-            <label className="field__label" htmlFor="listings-search">
-              جست‌وجو
-            </label>
-            <input
-              id="listings-search"
-              className="field__control"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value)
-                resetToFirstPage()
-              }}
-              placeholder="عنوان، ایمیل تماس یا نام شرکت"
-            />
+          <label className="field__label" htmlFor="listings-search">
+            جست‌وجو
+          </label>
+          <input
+            id="listings-search"
+            className="field__control"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              resetToFirstPage()
+            }}
+            placeholder="عنوان، ایمیل تماس یا نام شرکت"
+          />
         </FilterBar>
 
         {listings.isPending && <PageLoader label="در حال دریافت آگهی‌ها…" />}
@@ -293,93 +235,96 @@ export default function ListingsPage() {
 
         {items.length > 0 && (
           <DataTable columns={TABLE_COLUMNS} className="listings-table">
-                {items.map((item) => {
-            const isOpen = item.status === 'pending_review'
-            return (
-              <tr key={`${item.kind}-${item.id}`}>
-                <td>
-                  <div className="listings-ad">
-                    {safeMediaSrc(item.imageUrl) ? (
-                      <img
-                        className="listings-thumb"
-                        src={safeMediaSrc(item.imageUrl)!}
-                        alt=""
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <span className="listings-thumb listings-thumb--empty" aria-hidden="true">
-                        {KIND_LABELS[item.kind]}
-                      </span>
-                    )}
-                    <span className="table__cell-main">
-                      <span className="table__title">{item.title}</span>
-                      <span className="table__meta">
-                        <Badge tone={item.kind === 'job' ? 'info' : 'muted'}>
+            {items.map((item) => {
+              const isOpen = item.status === 'pending_review'
+              return (
+                <tr key={`${item.kind}-${item.id}`}>
+                  <td>
+                    <div className="listings-ad">
+                      {safeMediaSrc(item.imageUrl) ? (
+                        <img
+                          className="listings-thumb"
+                          src={safeMediaSrc(item.imageUrl)!}
+                          alt=""
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <span className="listings-thumb listings-thumb--empty" aria-hidden="true">
                           {KIND_LABELS[item.kind]}
-                        </Badge>
-                        {item.companyName ? ` ${item.companyName}` : ''}
+                        </span>
+                      )}
+                      <span className="table__cell-main">
+                        <span className="table__title">{item.title}</span>
+                        <span className="table__meta">
+                          <Badge tone={item.kind === 'job' ? 'info' : 'muted'}>
+                            {KIND_LABELS[item.kind]}
+                          </Badge>
+                          {item.companyName ? ` ${item.companyName}` : ''}
+                        </span>
+                        {item.duplicate && <Badge tone="warning">ثبت تکراری این فرستنده</Badge>}
+                        {item.status === 'pending_review' && item.publishedAt && (
+                          <Badge tone="info">ویرایش‌شده (تأیید مجدد)</Badge>
+                        )}
                       </span>
-                      {item.duplicate && <Badge tone="warning">ثبت تکراری این فرستنده</Badge>}
-                    </span>
-                  </div>
-                </td>
-                <td>
-                  <div className="table__cell-main">
-                    <span>{item.categoryLabel}</span>
-                    <span className="table__meta">{item.cityLabel || 'بدون شهر'}</span>
-                  </div>
-                </td>
-                <td>
-                  <div className="table__cell-main">
-                    <span>{item.contactName || item.companyName || '—'}</span>
-                    <span className="table__meta" dir="ltr">
-                      {item.contactEmail}
-                      {item.contactPhone ? ` · ${item.contactPhone}` : ''}
-                    </span>
-                  </div>
-                </td>
-                <td className="listings-price">{priceLabel(item)}</td>
-                <td className="listings-date">{ageLabel(item.createdAt)}</td>
-                <td>
-                  <div className="table__cell-main">
-                    <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
-                    {item.status === 'rejected' && (
-                      <span className="table__meta listings-note" title={item.reviewNote}>
-                        {REJECTION_REASONS.find((entry) => entry.value === item.rejectionReason)
-                          ?.label ?? item.reviewNote}
-                      </span>
-                    )}
-                    {item.publishedAt && item.status === 'active' && (
-                      <span className="table__meta">انتشار: {formatDateTime(item.publishedAt)}</span>
-                    )}
-                  </div>
-                </td>
-                <td>
-                  {isOpen ? (
-                    <div className="table__actions">
-                      <button
-                        type="button"
-                        className="btn btn--primary btn--sm"
-                        onClick={() => openApprove(item)}
-                      >
-                        تأیید
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--danger btn--sm"
-                        onClick={() => openReject(item)}
-                      >
-                        رد
-                      </button>
                     </div>
-                  ) : (
-                    <span className="table__meta">{formatDateTime(item.reviewedAt)}</span>
-                  )}
-                </td>
-              </tr>
-            )
-                })}
+                  </td>
+                  <td>
+                    <div className="table__cell-main">
+                      <span>{item.categoryLabel}</span>
+                      <span className="table__meta">{item.cityLabel || 'بدون شهر'}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="table__cell-main">
+                      <span>{item.contactName || item.companyName || '—'}</span>
+                      <span className="table__meta" dir="ltr">
+                        {item.contactEmail}
+                        {item.contactPhone ? ` · ${item.contactPhone}` : ''}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="listings-price">{priceLabel(item)}</td>
+                  <td className="listings-date">{ageLabel(item.createdAt)}</td>
+                  <td>
+                    <div className="table__cell-main">
+                      <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
+                      {item.status === 'rejected' && (
+                        <span className="table__meta listings-note" title={item.reviewNote}>
+                          {REJECTION_REASONS.find((entry) => entry.value === item.rejectionReason)
+                            ?.label ?? item.reviewNote}
+                        </span>
+                      )}
+                      {item.publishedAt && item.status === 'active' && (
+                        <span className="table__meta">انتشار: {formatDateTime(item.publishedAt)}</span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    {isOpen ? (
+                      <div className="table__actions">
+                        <button
+                          type="button"
+                          className="btn btn--primary btn--sm"
+                          onClick={() => openApprove(item)}
+                        >
+                          تأیید
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--danger btn--sm"
+                          onClick={() => openReject(item)}
+                        >
+                          رد
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="table__meta">{formatDateTime(item.reviewedAt)}</span>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
           </DataTable>
         )}
 
@@ -395,104 +340,27 @@ export default function ListingsPage() {
         />
       </form>
 
-      <Modal
-        open={Boolean(approving)}
-        title="تأیید و انتشار آگهی"
-        onClose={() => (approve.isPending ? null : setApproving(null))}
-        footer={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setApproving(null)}>
-              انصراف
-            </button>
-            <button type="button" className="btn btn--primary" onClick={submitApprove} disabled={approve.isPending}>
-              {approve.isPending ? 'در حال انتشار…' : 'تأیید و انتشار'}
-            </button>
-          </>
-        }
-      >
-        {approving && (
-          <div className="stack">
-            <FormAlert
-              fields={approveErrors}
-              fieldLabels={LISTING_FIELD_LABELS}
-              shown={['durationDays']}
-            >
-              {approve.error?.message}
-            </FormAlert>
-            <p>
-              آگهی <strong>{approving.title}</strong> بلافاصله در سایت منتشر می‌شود و لینک پیگیری آن برای
-              آگهی‌دهنده به‌روزرسانی می‌شود.
-            </p>
-            {approving.duplicate && (
-              <FormAlert tone="info">
-                این فرستنده پیش‌تر آگهی مشابهی ثبت کرده است؛ پیش از تأیید محتوا را مقایسه کنید.
-              </FormAlert>
-            )}
-            <FormField
-              id="listing-approve-days"
-              label="مدت انتشار (روز)"
-              type="number"
-              min={1}
-              max={90}
-              value={String(durationDays)}
-              onChange={(event) => setDurationDays(Number(event.target.value))}
-              error={localErrors.durationDays ?? approveErrors.durationDays}
-              hint="بین ۱ تا ۹۰ روز؛ پس از آن آگهی به‌صورت خودکار منقضی می‌شود."
-            />
-          </div>
-        )}
-      </Modal>
-
-      <Modal
-        open={Boolean(rejecting)}
-        title="رد آگهی"
-        onClose={() => (reject.isPending ? null : setRejecting(null))}
-        footer={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setRejecting(null)}>
-              انصراف
-            </button>
-            <button type="button" className="btn btn--danger" onClick={submitReject} disabled={reject.isPending}>
-              {reject.isPending ? 'در حال ثبت…' : 'رد آگهی'}
-            </button>
-          </>
-        }
-      >
-        {rejecting && (
-          <div className="stack">
-            <FormAlert
-              fields={rejectErrors}
-              fieldLabels={LISTING_FIELD_LABELS}
-              shown={['reason', 'note']}
-            >
-              {reject.error?.message}
-            </FormAlert>
-            <p>
-              آگهی <strong>{rejecting.title}</strong> منتشر نمی‌شود و دلیل رد برای آگهی‌دهنده ارسال می‌شود.
-            </p>
-            <SelectField
-              id="listing-reject-reason"
-              label="دلیل رد"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              options={REJECTION_REASONS}
-              placeholder="انتخاب کنید"
-              error={rejectErrors.reason}
-            />
-            <TextareaField
-              id="listing-reject-note"
-              label="توضیح برای آگهی‌دهنده"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              rows={4}
-              required
-              maxLength={500}
-              error={localErrors.note ?? rejectErrors.note}
-              hint="الزامی؛ حداکثر ۵۰۰ نویسه."
-            />
-          </div>
-        )}
-      </Modal>
+      <ListingActionModals
+        approving={approving}
+        rejecting={rejecting}
+        durationDays={durationDays}
+        note={note}
+        reason={reason}
+        localErrors={localErrors}
+        approvePending={approve.isPending}
+        rejectPending={reject.isPending}
+        approveError={approve.error}
+        rejectError={reject.error}
+        approveErrors={approveErrors}
+        rejectErrors={rejectErrors}
+        onDurationChange={setDurationDays}
+        onNoteChange={setNote}
+        onReasonChange={setReason}
+        onCloseApprove={() => setApproving(null)}
+        onCloseReject={() => setRejecting(null)}
+        onSubmitApprove={submitApprove}
+        onSubmitReject={submitReject}
+      />
     </div>
   )
 }

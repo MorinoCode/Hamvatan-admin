@@ -164,5 +164,14 @@ describe('AppConfigPage', () => {
     api.patch.mockRejectedValueOnce({ message: '' })
     fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ تنظیمات IOS' }))
     await waitFor(() => expect(screen.getByText('ذخیرهٔ تنظیمات ناموفق بود')).toBeInTheDocument())
+
+    api.patch.mockRejectedValueOnce({
+      code: 'step_up_required',
+      message: 'تأیید مجدد لازم است',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ تنظیمات IOS' }))
+    expect(
+      await screen.findByText(/تغییر تنظیمات Force Update یا حالت نگهداری اپلیکیشن/),
+    ).toBeInTheDocument()
   })
 })

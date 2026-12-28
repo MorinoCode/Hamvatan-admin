@@ -10,7 +10,6 @@ import Modal from '@/components/Modal/Modal'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import Pagination from '@/components/Pagination/Pagination'
 import CursorPagination from '@/components/Pagination/CursorPagination'
-import PlacementCalendar from '@/components/PlacementCalendar/PlacementCalendar'
 import PlacementRow from '@/components/PlacementRow/PlacementRow'
 import StepUpPrompt from '@/components/StepUpPrompt/StepUpPrompt'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -290,113 +289,41 @@ describe('PlacementRow', () => {
     imageRules: {},
   }
 
-  it('مقادیر را نشان می‌دهد و فقط با تغییر معتبر ذخیره را فعال می‌کند', () => {
+  it('وضعیت خالی/پر، صف انتظار و ذخیرهٔ حداکثر هم‌زمان را مدیریت می‌کند', () => {
     const onSave = vi.fn()
     render(
       <table><tbody><PlacementRow placement={placement} saving={false} error="خطا" onSave={onSave} /></tbody></table>,
     )
-    expect(screen.getByText('news-top')).toBeInTheDocument()
+    expect(screen.getByText('بالا')).toBeInTheDocument()
     expect(screen.getByText('خطا')).toBeInTheDocument()
+    expect(screen.getByText(/خالی/)).toBeInTheDocument()
     expect(screen.getByText(/در صف/)).toBeInTheDocument()
-    const save = screen.getByRole('button', { name: 'ذخیره' })
-    expect(save).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'ذخیره' })).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('برچسب جایگاه news-top'), { target: { value: 'جدید' } })
-    expect(save).toBeEnabled()
-    fireEvent.click(save)
-    expect(onSave).toHaveBeenCalledWith({
-      label: 'جدید',
-      maxItems: 3,
-      isActive: true,
-      basePrice: 100,
-    })
-  })
-
-  it('حداکثر تعداد نامعتبر و قیمت نامعتبر را مسدود می‌کند و قیمت خالی null می‌شود', () => {
-    const onSave = vi.fn()
-    render(<table><tbody><PlacementRow placement={placement} saving={false} onSave={onSave} /></tbody></table>)
-    const max = screen.getByLabelText('حداکثر تعداد تبلیغ جایگاه news-top')
-    const price = screen.getByLabelText('قیمت پایه جایگاه news-top')
+    const max = screen.getByLabelText('حداکثر تبلیغ هم‌زمان بالا')
     fireEvent.change(max, { target: { value: '11' } })
     expect(screen.getByRole('button', { name: 'ذخیره' })).toBeDisabled()
-    fireEvent.change(max, { target: { value: '3' } })
-    fireEvent.change(price, { target: { value: '-1' } })
-    expect(screen.getByRole('button', { name: 'ذخیره' })).toBeDisabled()
-    fireEvent.change(price, { target: { value: '' } })
-    expect(screen.getByRole('button', { name: 'ذخیره' })).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ basePrice: null }))
+    fireEvent.change(max, { target: { value: '5' } })
+    const save = screen.getByRole('button', { name: 'ذخیره' })
+    expect(save).toBeEnabled()
+    fireEvent.click(save)
+    expect(onSave).toHaveBeenCalledWith({ maxItems: 5 })
   })
 
-  it('برچسب خالی و وضعیت در حال ذخیره را غیرفعال می‌کند و چک‌باکس را تغییر می‌دهد', () => {
+  it('روشن و خاموش کردن جایگاه و حالت پر و در حال ذخیره را پوشش می‌دهد', () => {
     const onSave = vi.fn()
-    render(
-      <table><tbody><PlacementRow placement={{ ...placement, basePrice: null }} saving onSave={onSave} /></tbody></table>,
+    const { rerender } = render(
+      <table><tbody><PlacementRow placement={{ ...placement, liveAds: 3, waiting: 0 }} saving={false} onSave={onSave} /></tbody></table>,
     )
-    expect(screen.getByRole('button', { name: 'ذخیره…' })).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('برچسب جایگاه news-top'), { target: { value: ' ' } })
-    expect(screen.getByRole('button', { name: 'ذخیره…' })).toBeDisabled()
-    const checkbox = screen.getByRole('checkbox')
-    fireEvent.click(checkbox)
-    expect(screen.getByText('غیرفعال')).toBeInTheDocument()
-    expect(checkbox).not.toBeChecked()
-  })
-})
+    expect(screen.getByText(/پر/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'خاموش کردن' }))
+    expect(onSave).toHaveBeenCalledWith({ isActive: false })
 
-describe('PlacementCalendar', () => {
-  it('حالت بارگذاری، خطا و خالی را پوشش می‌دهد', () => {
-    const { rerender } = render(<PlacementCalendar data={undefined} loading />)
-    expect(screen.getByText('در حال ساخت تقویم…')).toBeInTheDocument()
-    rerender(<PlacementCalendar data={undefined} loading={false} error="خطا" />)
-    expect(screen.getByText('خطا')).toBeInTheDocument()
-    const { container } = render(<PlacementCalendar data={undefined} loading={false} />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('محور، ردیف خالی و نوارهای کمپین را با برش بازه می‌سازد', () => {
-    const data = {
-      from: '2026-01-01',
-      to: '2026-01-15',
-      days: 14,
-      placements: [
-        {
-          code: 'news-top',
-          label: 'بالا',
-          maxItems: 3,
-          bars: [
-            {
-              campaignId: 'c1',
-              creativeId: 'cr1',
-              name: 'کمپین',
-              title: '',
-              advertiserName: 'مشتری',
-              startsAt: '2025-12-20T00:00:00Z',
-              endsAt: '2026-01-03T00:00:00Z',
-            },
-          ],
-        },
-        { code: 'home-hero', label: 'پایین', maxItems: 1, bars: [] },
-      ],
-    }
-    const { unmount } = render(<PlacementCalendar data={data} loading={false} />)
-    expect(screen.getByText('بالا')).toBeInTheDocument()
-    // ردیف بی‌کمپین پیش‌فرض جمع است.
-    expect(screen.queryByText('پایین')).not.toBeInTheDocument()
-    expect(screen.getByText('کمپین')).toBeInTheDocument()
-    expect(document.querySelectorAll('.placement-calendar__tick').length).toBe(2)
-    fireEvent.click(screen.getByRole('button', { name: 'نمایش ۱ جایگاه بدون کمپین' }))
-    expect(screen.getByText('پایین')).toBeInTheDocument()
-    expect(screen.getByText('خالی')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'فقط جایگاه‌های دارای کمپین را نشان بده' }))
-    expect(screen.queryByText('پایین')).not.toBeInTheDocument()
-    unmount()
-
-    // هیچ کمپینی نیست: پیام ساده، بدون محور.
-    render(<PlacementCalendar data={{ ...data, placements: [data.placements[1]] }} loading={false} />)
-    expect(screen.getByText(/هیچ کمپینی در هیچ جایگاهی رزرو نشده/)).toBeInTheDocument()
-    expect(document.querySelector('.placement-calendar__axis')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'نمایش ۱ جایگاه بدون کمپین' }))
-    expect(document.querySelector('.placement-calendar__axis')).not.toBeNull()
+    rerender(
+      <table><tbody><PlacementRow placement={{ ...placement, isActive: false }} saving onSave={onSave} /></tbody></table>,
+    )
+    expect(screen.getByText('خاموش')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'روشن کردن' })).toBeDisabled()
   })
 })
 

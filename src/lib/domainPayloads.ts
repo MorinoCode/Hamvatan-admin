@@ -85,6 +85,7 @@ export interface JobFormValues {
   salaryCurrency: string
   salaryPeriod: JobSalaryPeriod | ''
   contactEmail: string
+  contactPhone?: string
   applyUrl: string
   status: JobStatus
   publishedAt: string
@@ -106,6 +107,7 @@ export function buildJobPayload(values: JobFormValues): AdminJobPayload {
     salaryCurrency: trim(values.salaryCurrency).toUpperCase(),
     salaryPeriod: values.salaryPeriod || null,
     contactEmail: trimmedOrNull(values.contactEmail),
+    contactPhone: trimmedOrNull(values.contactPhone ?? ''),
     applyUrl: trimmedOrNull(values.applyUrl),
     status: values.status,
     publishedAt: toIso(values.publishedAt),

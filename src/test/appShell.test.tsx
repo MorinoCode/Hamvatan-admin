@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const auth = vi.hoisted(() => ({
   useAuth: vi.fn(),
   useLogout: vi.fn(),
+  useTwoFactorRequired: vi.fn(),
 }))
 const search = vi.hoisted(() => ({ useAdminSearch: vi.fn() }))
 const dashboard = vi.hoisted(() => ({ useDashboard: vi.fn() }))
@@ -15,7 +16,6 @@ vi.mock('@/hooks/useDashboard', () => dashboard)
 
 import AdminLayout from '@/components/AdminLayout/AdminLayout'
 import RequireAdmin from '@/components/RequireAdmin/RequireAdmin'
-import SectionTabs from '@/components/SectionTabs/SectionTabs'
 import Sidebar from '@/components/Sidebar/Sidebar'
 import Topbar from '@/components/Topbar/Topbar'
 
@@ -34,83 +34,64 @@ beforeEach(() => {
   logoutMutate.mockReset()
   auth.useAuth.mockReturnValue({ user: admin, isLoading: false, isError: false })
   auth.useLogout.mockReturnValue({ mutate: logoutMutate, isPending: false })
+  auth.useTwoFactorRequired.mockReturnValue(false)
   search.useAdminSearch.mockReturnValue({ data: undefined, isPending: false })
   dashboard.useDashboard.mockReturnValue({ data: undefined })
 })
 
 describe('Sidebar', () => {
-  it('عدد کارهای منتظر رسیدگی را کنار بخش نشان می‌دهد', () => {
+  it('عدد کارهای منتظر رسیدگی را کنار هر مسیر مرتبط نشان می‌دهد', () => {
     dashboard.useDashboard.mockReturnValue({
       data: { attention: { adRequests: 3, listings: 0, contentReports: 2, failedEmails: 1, pendingNews: 0 } },
     })
     render(<MemoryRouter initialEntries={['/ad-requests']}><Sidebar /></MemoryRouter>)
-    // جمع بخش بررسی و تأیید، و ایمیل خطادار در تنظیمات پیشرفته
-    expect(screen.getByLabelText('5 مورد منتظر رسیدگی')).toHaveTextContent('۵')
+    expect(screen.getByLabelText('3 مورد منتظر رسیدگی')).toHaveTextContent('۳')
+    expect(screen.getByLabelText('2 مورد منتظر رسیدگی')).toHaveTextContent('۲')
     expect(screen.getByLabelText('1 مورد منتظر رسیدگی')).toHaveTextContent('۱')
-    expect(screen.getByRole('link', { name: /بررسی و تأیید/ })).toHaveClass('is-active')
+    expect(screen.getByRole('link', { name: /درخواست‌های تبلیغ/ })).toHaveClass('is-active')
   })
 
-  it('برای مدیر فقط داشبورد و پنج بخش را نشان می‌دهد و هر بخش به اولین صفحه‌اش می‌رود', () => {
-    render(<MemoryRouter><Sidebar /></MemoryRouter>)
-    expect(screen.getByRole('link', { name: /داشبورد/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^بررسی و تأیید/ })).toHaveAttribute('href', '/ad-requests')
-    expect(screen.getByRole('link', { name: /^محتوای سایت/ })).toHaveAttribute('href', '/news')
-    expect(screen.getByRole('link', { name: /^تبلیغات/ })).toHaveAttribute('href', '/ads')
-    expect(screen.getByRole('link', { name: /^تنظیمات پیشرفته/ })).toHaveAttribute('href', '/team')
-    expect(screen.getByRole('separator')).toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(6)
+  it('برای مدیر داشبورد و همهٔ مسیرها را در دسته‌های مفهومی بدون آیکون نشان می‌دهد', () => {
+    const { container } = render(<MemoryRouter><Sidebar /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'داشبورد' })).toHaveAttribute('href', '/')
+    expect(screen.getByText('صف‌های بررسی')).toBeInTheDocument()
+    expect(screen.getByText('محتوا')).toBeInTheDocument()
+    expect(screen.getByText('تبلیغات')).toBeInTheDocument()
+    expect(screen.getByText('اطلاع‌رسانی و اپ')).toBeInTheDocument()
+    expect(screen.getByText('سیستم')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'آگهی‌های کاربران' })).toHaveAttribute('href', '/listings')
+    expect(screen.getByRole('link', { name: 'اخبار' })).toHaveAttribute('href', '/news')
+    expect(screen.getByRole('link', { name: 'بنرها' })).toHaveAttribute('href', '/ads')
+    expect(screen.getByRole('link', { name: 'تیم و امنیت' })).toHaveAttribute('href', '/team')
     expect(screen.getByText('Hamvatan.se')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /مشاهده سایت/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'مشاهده سایت' })).toHaveAttribute(
       'href',
       'http://localhost:5180',
     )
+    expect(container.querySelector('svg')).toBeNull()
   })
 
-  it('برای ناظر فقط بخش بررسی می‌ماند', () => {
+  it('برای ناظر فقط داشبورد و صف‌های بررسی مجاز می‌ماند', () => {
     auth.useAuth.mockReturnValue({ user: { ...admin, role: 'moderator' }, isLoading: false, isError: false })
     render(<MemoryRouter><Sidebar /></MemoryRouter>)
     expect(document.querySelector('a[href="/ads"]')).toBeNull()
-    expect(screen.getByRole('link', { name: /بررسی و تأیید/ })).toBeInTheDocument()
-    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    expect(screen.getByText('صف‌های بررسی')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'آگهی‌های کاربران' })).toBeInTheDocument()
+    expect(screen.queryByText('سیستم')).not.toBeInTheDocument()
   })
 
-  it('برای مهمان هیچ آیتمی نمی‌ماند', () => {
+  it('برای مهمان فقط لینک سایت می‌ماند', () => {
     auth.useAuth.mockReturnValue({ user: null, isLoading: false, isError: false })
     render(<MemoryRouter><Sidebar /></MemoryRouter>)
     expect(screen.queryAllByRole('link')).toHaveLength(1)
   })
 
-  it('برای نقش مالی بخش تبلیغات به صفحهٔ آمار می‌رود', () => {
+  it('برای نقش مالی فقط داشبورد و آمار تبلیغات نشان داده می‌شود', () => {
     auth.useAuth.mockReturnValue({ user: { ...admin, role: 'finance' }, isLoading: false, isError: false })
     render(<MemoryRouter initialEntries={['/reports']}><Sidebar /></MemoryRouter>)
-    expect(screen.getByRole('link', { name: /^تبلیغات/ })).toHaveAttribute('href', '/reports')
-    expect(screen.getByRole('link', { name: /^تبلیغات/ })).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByRole('link', { name: /تنظیمات پیشرفته/ })).not.toBeInTheDocument()
-  })
-})
-
-describe('SectionTabs', () => {
-  it('تب‌های بخش فعلی را با عدد منتظر رسیدگی نشان می‌دهد', () => {
-    dashboard.useDashboard.mockReturnValue({
-      data: { attention: { adRequests: 0, listings: 4, contentReports: 0, failedEmails: 0, pendingNews: 2 } },
-    })
-    render(<MemoryRouter initialEntries={['/listings']}><SectionTabs /></MemoryRouter>)
-    const nav = screen.getByRole('navigation', { name: 'صفحه‌های بخش بررسی و تأیید' })
-    expect(nav.querySelectorAll('a')).toHaveLength(4)
-    expect(screen.getByRole('link', { name: /آگهی‌های کاربران/ })).toHaveClass('is-active')
-    expect(screen.getByLabelText('4 مورد منتظر رسیدگی')).toHaveTextContent('۴')
-    // خبرهای ابزار خودکار هم در همین بخش با عدد خودشان دیده می‌شوند.
-    expect(screen.getByRole('link', { name: /خبرهای خودکار/ })).toHaveAttribute('href', '/news-review')
-    expect(screen.getByLabelText('2 مورد منتظر رسیدگی')).toHaveTextContent('۲')
-  })
-
-  it('در داشبورد، مسیر ناشناس یا بخش تک‌صفحه‌ای چیزی نشان نمی‌دهد', () => {
-    const { container, unmount } = render(<MemoryRouter initialEntries={['/']}><SectionTabs /></MemoryRouter>)
-    expect(container).toBeEmptyDOMElement()
-    unmount()
-    auth.useAuth.mockReturnValue({ user: { ...admin, role: 'finance' }, isLoading: false, isError: false })
-    const second = render(<MemoryRouter initialEntries={['/reports']}><SectionTabs /></MemoryRouter>)
-    expect(second.container).toBeEmptyDOMElement()
+    expect(screen.getByRole('link', { name: 'آمار تبلیغات' })).toHaveAttribute('href', '/reports')
+    expect(screen.getByRole('link', { name: 'آمار تبلیغات' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByText('سیستم')).not.toBeInTheDocument()
   })
 })
 
@@ -122,7 +103,7 @@ describe('Topbar', () => {
       </MemoryRouter>,
     )
     expect(screen.getByText('اخبار')).toBeInTheDocument()
-    expect(screen.getByText('محتوای سایت')).toBeInTheDocument()
+    expect(screen.getByText('محتوا')).toBeInTheDocument()
     expect(screen.getByText('admin@example.com')).toBeInTheDocument()
     expect(screen.getByText('مدیر')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'خروج' })).toBeInTheDocument()
@@ -197,7 +178,7 @@ describe('Topbar', () => {
     expect(screen.getByText('نتیجه‌ای پیدا نشد.')).toBeInTheDocument()
   })
 
-  it('برای ناظر جست‌وجو ندارد و نام خالی را با حرف پیش‌فرض نشان می‌دهد', () => {
+  it('برای ناظر جست‌وجو ندارد و نام خالی را با برچسب پیش‌فرض نشان می‌دهد', () => {
     auth.useAuth.mockReturnValue({
       user: { ...admin, role: 'moderator', displayName: '' },
       isLoading: false,
@@ -205,7 +186,7 @@ describe('Topbar', () => {
     })
     render(<MemoryRouter><Topbar /></MemoryRouter>)
     expect(screen.queryByLabelText('جست‌وجوی سراسری مشتری')).not.toBeInTheDocument()
-    expect(screen.getByText('م')).toBeInTheDocument()
+    expect(screen.getByText('مدیر')).toBeInTheDocument()
   })
 
   it('بستن نتایج با blur بعد از تأخیر انجام می‌شود', () => {
@@ -231,12 +212,12 @@ describe('AdminLayout', () => {
       <MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route element={<AdminLayout />}>
-            <Route index element={<div>محتوا</div>} />
+            <Route index element={<div>محتوای صفحه</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByText('محتوا')).toBeInTheDocument()
+    expect(screen.getByText('محتوای صفحه')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'منوی مدیریت' })).toBeInTheDocument()
   })
 })
@@ -302,6 +283,40 @@ describe('RequireAdmin', () => {
   it('مسیر مالک مالی غیرمجاز، پیام نقش کارمند می‌دهد', () => {
     renderGuard('/news', { ...admin, role: 'finance' })
     expect(screen.getByText(/فقط برای مدیر کامل/)).toBeInTheDocument()
+  })
+
+  it('وقتی 2FA اجباری است، ناظر بدون 2FA را به /security هدایت می‌کند و finance را نه', () => {
+    auth.useTwoFactorRequired.mockReturnValue(true)
+    auth.useAuth.mockReturnValue({
+      user: { ...admin, role: 'moderator', twoFactorEnabled: false },
+      isLoading: false,
+      isError: false,
+    })
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/listings']}>
+        <Routes>
+          <Route path="/listings" element={<RequireAdmin path="/listings"><div>محتوا</div></RequireAdmin>} />
+          <Route path="/security" element={<div>تنظیم 2FA</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('تنظیم 2FA')).toBeInTheDocument()
+    unmount()
+
+    auth.useAuth.mockReturnValue({
+      user: { ...admin, role: 'finance', twoFactorEnabled: false },
+      isLoading: false,
+      isError: false,
+    })
+    render(
+      <MemoryRouter initialEntries={['/reports']}>
+        <Routes>
+          <Route path="/reports" element={<RequireAdmin path="/reports"><div>گزارش مالی</div></RequireAdmin>} />
+          <Route path="/security" element={<div>تنظیم 2FA</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('گزارش مالی')).toBeInTheDocument()
   })
 })
 

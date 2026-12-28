@@ -99,8 +99,17 @@ export function useRejectAdRequest() {
   const invalidate = useInvalidateAdminData()
 
   return useMutation({
-    mutationFn: ({ id, note, reason }: { id: AdminAdRequest['id']; note: string | null; reason?: string }) =>
-      rejectAdRequest(id, note, reason),
+    mutationFn: ({
+      id,
+      note,
+      reason,
+      version,
+    }: {
+      id: AdminAdRequest['id']
+      note: string | null
+      reason?: string
+      version?: number
+    }) => rejectAdRequest(id, note, reason, version),
     onSuccess: () => invalidate(adminAdRequestKeys.requests),
   })
 }
@@ -108,7 +117,15 @@ export function useRejectAdRequest() {
 export function useNeedsInfoAdRequest() {
   const invalidate = useInvalidateAdminData()
   return useMutation({
-    mutationFn: ({ id, note }: { id: AdminAdRequest['id']; note: string }) => needsInfoAdRequest(id, note),
+    mutationFn: ({
+      id,
+      note,
+      version,
+    }: {
+      id: AdminAdRequest['id']
+      note: string
+      version?: number
+    }) => needsInfoAdRequest(id, note, version),
     onSuccess: () => invalidate(adminAdRequestKeys.requests),
   })
 }

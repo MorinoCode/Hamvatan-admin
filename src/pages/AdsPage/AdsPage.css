@@ -12,7 +12,22 @@
   padding: var(--space-4) var(--space-5) 0;
 }
 
-/* ستون‌های «آگهی» و «کمپین» در عرض ۱۲۸۰ باید کنار بقیه جا شوند. */
+.ads-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ads-thumb {
+  width: 56px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  object-fit: cover;
+  background: var(--surface-muted);
+}
+
 .ads-table .table__cell-main {
   min-width: 120px;
 }
