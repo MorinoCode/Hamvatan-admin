@@ -16,6 +16,8 @@ const TABLE_COLUMNS = [
   { key: 'جایگاه', label: 'جایگاه' },
   { key: 'وضعیت فعلی', label: 'وضعیت فعلی' },
   { key: 'حداکثر هم‌زمان', label: 'حداکثر هم‌زمان' },
+  { key: 'قیمت هفتگی', label: 'قیمت هفتگی (کرون)' },
+  { key: 'قیمت ماهانه', label: 'قیمت ماهانه (کرون)' },
   { key: 'actions', label: 'نمایش در سایت' },
 ]
 
@@ -64,7 +66,7 @@ export default function PlacementsPage() {
           <DataTable columns={TABLE_COLUMNS}>
             {group.items.map((placement) => (
               <PlacementRow
-                key={`${placement.code}:${placement.maxItems}:${placement.isActive}`}
+                key={`${placement.code}:${placement.maxItems}:${placement.isActive}:${placement.basePrice ?? ''}:${placement.monthlyPrice ?? ''}`}
                 placement={placement}
                 saving={
                   updatePlacement.isPending && updatePlacement.variables?.code === placement.code

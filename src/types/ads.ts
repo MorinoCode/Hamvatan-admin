@@ -109,8 +109,10 @@ export interface AdminPlacement {
   isActive: boolean
   liveAds: number
   totalAds: number
-  /** قیمت پایه پیشنهادی هر دوره؛ null یعنی تعیین نشده. */
+  /** قیمت هفتگی جایگاه (کرون)؛ null یعنی تعیین نشده (توافقی). */
   basePrice: number | null
+  /** قیمت ماهانه جایگاه (کرون)؛ null یعنی تعیین نشده (توافقی). */
+  monthlyPrice?: number | null
   /** آگهی‌های در صف انتظار این جایگاه. */
   waiting: number
   /** قواعد تصویر به تفکیک اسلاگ قالب (`banner`، `sponsored-card`). */

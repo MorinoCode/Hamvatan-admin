@@ -310,6 +310,32 @@ describe('PlacementRow', () => {
     expect(onSave).toHaveBeenCalledWith({ maxItems: 5 })
   })
 
+  it('ویرایش قیمت هفتگی و ماهانه را اعتبارسنجی و ذخیره می‌کند', () => {
+    const onSave = vi.fn()
+    render(
+      <table>
+        <tbody>
+          <PlacementRow
+            placement={{ ...placement, basePrice: 890, monthlyPrice: 3115 }}
+            saving={false}
+            onSave={onSave}
+          />
+        </tbody>
+      </table>,
+    )
+    const weekly = screen.getByLabelText('قیمت هفتگی بالا')
+    const monthly = screen.getByLabelText('قیمت ماهانه بالا')
+    fireEvent.change(weekly, { target: { value: '-5' } })
+    expect(screen.getByRole('button', { name: 'ذخیره' })).toBeDisabled()
+
+    fireEvent.change(weekly, { target: { value: '1200' } })
+    fireEvent.change(monthly, { target: { value: '4200' } })
+    const save = screen.getByRole('button', { name: 'ذخیره' })
+    expect(save).toBeEnabled()
+    fireEvent.click(save)
+    expect(onSave).toHaveBeenCalledWith({ basePrice: 1200, monthlyPrice: 4200 })
+  })
+
   it('روشن و خاموش کردن جایگاه و حالت پر و در حال ذخیره را پوشش می‌دهد', () => {
     const onSave = vi.fn()
     const { rerender } = render(

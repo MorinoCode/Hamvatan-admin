@@ -164,6 +164,7 @@ export type PlacementPatch = {
   maxItems?: number
   isActive?: boolean
   basePrice?: number | null
+  monthlyPrice?: number | null
 }
 
 export function updatePlacement(code: AdminPlacement['code'], patch: PlacementPatch): Promise<AdminPlacement> {

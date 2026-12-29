@@ -10,6 +10,12 @@
   font-size: 0.85rem;
 }
 
+.placement-row__price {
+  width: 104px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
 .placement-row__waiting {
   display: block;
   margin-top: 2px;
