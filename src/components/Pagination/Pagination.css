@@ -4,7 +4,14 @@
   justify-content: space-between;
   gap: var(--space-3, 0.75rem);
   flex-wrap: wrap;
-  padding-top: var(--space-3, 0.75rem);
+  padding: var(--space-3, 0.75rem) var(--space-5, 1.25rem) var(--space-4, 1rem);
+  border-top: 1px solid var(--border, #e0e7ef);
+}
+
+@media (max-width: 720px) {
+  .pagination {
+    padding-inline: var(--space-4, 1rem);
+  }
 }
 
 .pagination__actions {

@@ -90,8 +90,10 @@ export default function AdRequestFilters({
               placeholder="همه"
             />
           </div>
-          <label className="checkbox ad-requests-filter">
+          <label className="checkbox ad-requests-filter" htmlFor="ad-requests-overdue">
             <input
+              id="ad-requests-overdue"
+              name="overdueOnly"
               type="checkbox"
               checked={overdueOnly}
               onChange={(event) => {

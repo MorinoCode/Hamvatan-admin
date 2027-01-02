@@ -18,10 +18,10 @@ const NewsPage = lazy(() => import('@/pages/NewsPage/NewsPage'))
 const JobsPage = lazy(() => import('@/pages/JobsPage/JobsPage'))
 const ClassifiedsPage = lazy(() => import('@/pages/ClassifiedsPage/ClassifiedsPage'))
 const AdsPage = lazy(() => import('@/pages/AdsPage/AdsPage'))
-const AdvertisersPage = lazy(() => import('@/pages/AdvertisersPage/AdvertisersPage'))
 const BusinessesPage = lazy(() => import('@/pages/BusinessesPage/BusinessesPage'))
 const PlacementsPage = lazy(() => import('@/pages/PlacementsPage/PlacementsPage'))
 const TeamPage = lazy(() => import('@/pages/TeamPage/TeamPage'))
+const SecurityPage = lazy(() => import('@/pages/SecurityPage/SecurityPage'))
 const AuditPage = lazy(() => import('@/pages/AuditPage/AuditPage'))
 const OutboxPage = lazy(() => import('@/pages/OutboxPage/OutboxPage'))
 const PushPage = lazy(() => import('@/pages/PushPage/PushPage'))
@@ -101,14 +101,6 @@ export default function App() {
               element={
                 <RequireAdmin path={ROUTE_PATTERNS.ads}>
                   <AdsPage />
-                </RequireAdmin>
-              }
-            />
-            <Route
-              path={ROUTE_PATTERNS.advertisers}
-              element={
-                <RequireAdmin path={ROUTE_PATTERNS.advertisers}>
-                  <AdvertisersPage />
                 </RequireAdmin>
               }
             />
@@ -197,6 +189,14 @@ export default function App() {
               element={
                 <RequireAdmin path={ROUTE_PATTERNS.ingestClients}>
                   <IngestClientsPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path={ROUTE_PATTERNS.security}
+              element={
+                <RequireAdmin path={ROUTE_PATTERNS.security}>
+                  <SecurityPage />
                 </RequireAdmin>
               }
             />

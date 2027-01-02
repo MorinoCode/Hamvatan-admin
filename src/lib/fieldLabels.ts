@@ -77,41 +77,23 @@ export const CLASSIFIED_FIELD_LABELS: Record<string, string> = {
 }
 
 export const AD_FIELD_LABELS: Record<string, string> = {
-  advertiserId: 'آگهی‌دهنده',
-  campaignId: 'کمپین',
+  advertiserName: 'نام مشتری',
   placement: 'جایگاه',
+  placementCodes: 'جایگاه‌های نمایش',
   type: 'قالب',
-  title: 'عنوان آگهی',
+  title: 'عنوان تبلیغ',
   description: 'توضیحات',
-  sponsor: 'حامی',
-  imageUrl: 'تصویر آگهی',
+  sponsor: 'نام نمایشی اسپانسر',
+  imageUrl: 'تصویر تبلیغ',
   imageWidth: 'عرض تصویر',
   imageHeight: 'ارتفاع تصویر',
-  targetUrl: 'نشانی مقصد',
+  targetUrl: 'لینک مقصد',
   ctaLabel: 'متن دکمه',
   priority: 'اولویت',
   startsAt: 'شروع نمایش',
   endsAt: 'پایان نمایش',
   isActive: 'فعال',
   ...COMMON,
-}
-
-export const CAMPAIGN_FIELD_LABELS: Record<string, string> = {
-  advertiserId: 'آگهی‌دهنده',
-  name: 'نام کمپین',
-  status: 'وضعیت کمپین',
-  startsAt: 'شروع کمپین',
-  endsAt: 'پایان کمپین',
-  budgetTotal: 'بودجه',
-}
-
-export const ADVERTISER_FIELD_LABELS: Record<string, string> = {
-  name: 'نام آگهی‌دهنده',
-  contactName: 'نام تماس',
-  contactEmail: 'ایمیل تماس',
-  contactPhone: 'تلفن تماس',
-  websiteUrl: 'نشانی وب‌سایت',
-  notes: 'یادداشت',
 }
 
 export const LISTING_FIELD_LABELS: Record<string, string> = {

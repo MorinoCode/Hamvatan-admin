@@ -118,10 +118,7 @@ export default function OutboxPage() {
 
   return (
     <div className="stack">
-      <PageHeader
-        title="ایمیل‌های سیستم"
-        description="ایمیل‌هایی که سایت خودکار برای کاربران می‌فرستد (مثلاً تأیید یا رد آگهی). اگر ایمیلی نرسیده، از همین‌جا دوباره بفرستید؛ بقیه کار خودکار است."
-      />
+      <PageHeader title="ایمیل‌های سیستم" />
 
       {delivery && delivery.transport !== 'resend' && (
         <FormAlert tone="info">

@@ -42,10 +42,7 @@ export default function SearchGapsPage() {
 
   return (
     <div className="stack">
-      <PageHeader
-        title="جست‌وجوهای بی‌نتیجه"
-        description="چیزهایی که کاربران در سایت جست‌وجو کرده‌اند و پیدا نکرده‌اند. از این فهرست بفهمید چه خبر، آگهی یا کسب‌وکاری کم است. اطلاعات شخصی جست‌وجوکننده ذخیره نمی‌شود."
-      />
+      <PageHeader title="جست‌وجوهای بی‌نتیجه" />
 
       <div className="panel toolbar">
         <div>
@@ -117,10 +114,7 @@ export default function SearchGapsPage() {
 
           <section className="panel">
             <div className="panel__head">
-              <h2 className="panel__title">عبارت‌های بینتیجه</h2>
-              <p className="panel__hint">
-                بیشترین تکرار اول؛ دستهٔ خالی یعنی جست‌وجو بدون فیلتر دسته انجام شده است.
-              </p>
+              <h2 className="panel__title">عبارت‌های بی‌نتیجه</h2>
             </div>
             {data.items.length === 0 ? (
               <p className="muted">

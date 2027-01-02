@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { PAGE_SIZES } from '@/hooks/useListUrlState'
 import { formatNumber } from '@/utils/format'
 import './Pagination.css'
@@ -29,15 +30,18 @@ export default function CursorPagination({
   onLimitChange,
   busy = false,
 }: CursorPaginationProps) {
+  const sizeId = useId()
   return (
     <div className="pagination">
       <span className="muted">{formatNumber(count)} مورد در این صفحه</span>
 
       <div className="pagination__actions">
         {onLimitChange && (
-          <label className="pagination__size">
+          <label className="pagination__size" htmlFor={sizeId}>
             <span className="muted">در صفحه</span>
             <select
+              id={sizeId}
+              name="pageSize"
               className="field__control field__control--sm"
               value={limit}
               onChange={(event) => onLimitChange(Number(event.target.value))}

@@ -106,23 +106,17 @@ describe('adminService endpoints', () => {
     expect(post).toHaveBeenCalledWith('/admin/ad-requests/bulk', { ids: ['r1'], action: 'approve' })
   })
 
-  it('جایگاه‌ها و تقویم', async () => {
+  it('جایگاه‌ها و ظرفیت', async () => {
     await service.fetchPlacements()
     expect(get).toHaveBeenCalledWith('/admin/placements')
-
-    await service.fetchPlacementCapacity()
-    expect(get).toHaveBeenCalledWith('/admin/placements/capacity', { params: {} })
-    await service.fetchPlacementCapacity({ from: 'a', to: 'b' })
-    expect(get).toHaveBeenCalledWith('/admin/placements/capacity', { params: { from: 'a', to: 'b' } })
 
     await service.updatePlacement('news-top', { isActive: false })
     expect(patch).toHaveBeenCalledWith('/admin/placements/news-top', { isActive: false })
 
-    await service.fetchAdAvailability('c1')
-    expect(get).toHaveBeenCalledWith('/admin/ads/availability', { params: { campaignId: 'c1' } })
-
-    await service.fetchPlacementCalendar()
-    expect(get).toHaveBeenCalledWith('/admin/placements/calendar', { params: {} })
+    await service.fetchAdAvailability({ startsAt: '2026-01-01T00:00:00.000Z', endsAt: '2026-02-01T00:00:00.000Z' })
+    expect(get).toHaveBeenCalledWith('/admin/ads/availability', {
+      params: { startsAt: '2026-01-01T00:00:00.000Z', endsAt: '2026-02-01T00:00:00.000Z' },
+    })
 
     await service.fetchExpiringCampaigns()
     expect(get).toHaveBeenCalledWith('/admin/campaigns/expiring', { params: { days: 7 } })
@@ -136,34 +130,12 @@ describe('adminService endpoints', () => {
     expect(get).toHaveBeenCalledWith('/admin/ad-requests/r1/conflicts', { params: {} })
   })
 
-  it('جست‌وجو و آگهی‌دهندگان', async () => {
+  it('جست‌وجو، مشتریان و تمدید', async () => {
     await service.searchAdmin('q')
     expect(get).toHaveBeenCalledWith('/admin/search', { params: { q: 'q' } })
 
     await service.fetchAdvertisers()
     expect(get).toHaveBeenCalledWith('/admin/advertisers', { params: {} })
-
-    await service.createAdvertiser({ name: 'n' } as never)
-    expect(post).toHaveBeenCalledWith('/admin/advertisers', { name: 'n' })
-
-    await service.updateAdvertiser('d1', { name: 'n' })
-    expect(patch).toHaveBeenCalledWith('/admin/advertisers/d1', { name: 'n' })
-  })
-
-  it('کمپین‌ها', async () => {
-    await service.fetchCampaigns()
-    expect(get).toHaveBeenCalledWith('/admin/campaigns', { params: {} })
-
-    await service.createCampaign({ name: 'c' } as never)
-    expect(post).toHaveBeenCalledWith('/admin/campaigns', { name: 'c' })
-
-    await service.updateCampaign('c1', { name: 'c', version: 2 })
-    expect(patch).toHaveBeenCalledWith('/admin/campaigns/c1', { name: 'c', version: 2 })
-
-    await service.duplicateCampaign('c1')
-    expect(post).toHaveBeenCalledWith('/admin/campaigns/c1/duplicate', {})
-    await service.duplicateCampaign('c1', { name: 'n' })
-    expect(post).toHaveBeenCalledWith('/admin/campaigns/c1/duplicate', { name: 'n' })
 
     await service.extendCampaign('c1', 3, 2)
     expect(post).toHaveBeenCalledWith('/admin/campaigns/c1/extend', { days: 3, version: 2 })

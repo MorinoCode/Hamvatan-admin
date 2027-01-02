@@ -123,7 +123,6 @@ export default function ClassifiedsPage() {
     <div className="stack">
       <PageHeader
         title="آگهی‌های متفرقه"
-        description="همهٔ آگهی‌های خرید و فروش، اجاره و خدمات سایت. هر تغییری که این‌جا بدهید بلافاصله در سایت دیده می‌شود."
         action={
           <button
             type="button"
@@ -147,13 +146,14 @@ export default function ClassifiedsPage() {
         </FormAlert>
       )}
 
-      <form
-        className="panel"
-        onSubmit={(event) => {
-          event.preventDefault()
-          resetToFirstPage()
-        }}
-      >
+      {/* div نه form: Pagination داخل این پنل یک <form> برای «پرش به صفحه» دارد. */}
+      <div className="panel">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            resetToFirstPage()
+          }}
+        >
         <FilterBar
           filters={
             <>
@@ -209,6 +209,7 @@ export default function ClassifiedsPage() {
               placeholder="عنوان، متن، نام تماس یا نشانی"
             />
         </FilterBar>
+        </form>
 
         {classifieds.isPending && <PageLoader label="در حال دریافت آگهی‌های متفرقه…" />}
 
@@ -242,7 +243,6 @@ export default function ClassifiedsPage() {
               <td>
                 <div className="table__cell-main">
                   <span className="table__title">{item.title}</span>
-                  <span className="table__meta mono">/{item.slug}</span>
                   {item.contactName && (
                     <span className="classifieds-table__contact">{item.contactName}</span>
                   )}
@@ -253,7 +253,7 @@ export default function ClassifiedsPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      مشاهده در سایت ↗
+                      مشاهده در سایت
                     </a>
                   ) : (
                     <span className="table__meta">در سایت منتشر نشده</span>
@@ -300,7 +300,7 @@ export default function ClassifiedsPage() {
           onOffsetChange={setOffset}
           onSizeChange={setSize}
         />
-      </form>
+      </div>
 
       <ClassifiedFormModal
         open={formOpen}

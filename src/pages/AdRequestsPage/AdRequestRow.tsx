@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import Badge from '@/components/Badge/Badge'
 import {
   AD_REQUEST_STATUS_LABELS,
@@ -21,7 +22,7 @@ interface AdRequestRowProps {
 }
 
 /** یک ردیف صف بازبینی: آگهی، جایگاه، درخواست‌دهنده، سن، وضعیت و دکمه‌های اقدام. */
-export default function AdRequestRow({
+function AdRequestRow({
   item,
   selected,
   onToggleSelected,
@@ -158,3 +159,5 @@ export default function AdRequestRow({
     </tr>
   )
 }
+
+export default memo(AdRequestRow)

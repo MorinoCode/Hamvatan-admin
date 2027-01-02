@@ -9,10 +9,8 @@ vi.mock('@/services/apiClient', () => {
 
 import * as service from '@/services/adminService'
 import {
-  ADVERTISER_FIELD_LABELS,
   AD_FIELD_LABELS,
   BUSINESS_FIELD_LABELS,
-  CAMPAIGN_FIELD_LABELS,
   CLASSIFIED_FIELD_LABELS,
   JOB_FIELD_LABELS,
   NEWS_FIELD_LABELS,
@@ -49,8 +47,6 @@ const panelLabels: Record<string, Record<string, string>> = {
   businesses: BUSINESS_FIELD_LABELS,
   classifieds: CLASSIFIED_FIELD_LABELS,
   ads: AD_FIELD_LABELS,
-  campaigns: CAMPAIGN_FIELD_LABELS,
-  advertisers: ADVERTISER_FIELD_LABELS,
 }
 
 const domainsByKey = Object.fromEntries(payloadDomains.map((domain) => [domain.key, domain]))

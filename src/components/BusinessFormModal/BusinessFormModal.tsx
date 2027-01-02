@@ -1,19 +1,20 @@
 import './BusinessFormModal.css'
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import { BUSINESS_FIELD_LABELS } from '@/lib/fieldLabels'
 import FormField from '@/components/FormField/FormField'
-import AdvancedSection from '@/components/AdvancedSection/AdvancedSection'
 import Modal from '@/components/Modal/Modal'
 import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
 import { useCreateBusiness, useUpdateBusiness, useUploadBusinessLogo } from '@/hooks/useAdminBusinesses'
-import { LOGO_ACCEPT, LogoImageError, inspectLogoImage } from '@/lib/businessLogo'
+import { LogoImageError, inspectLogoImage } from '@/lib/businessLogo'
 import { buildBusinessPayload } from '@/lib/domainPayloads'
 import { ApiError } from '@/services/apiClient'
 import type { AdminBusiness, AdminBusinessOptions, FieldErrors } from '@/types'
-import { safeHttpUrl, safeMediaSrc } from '@/utils/safeUrl'
 import { slugifyBusinessName } from '@/utils/slug'
+import BusinessAdvancedFields from './BusinessAdvancedFields'
+import BusinessLogoPicker from './BusinessLogoPicker'
+import { validateBusinessForm } from './businessFormValidation'
 
 interface BusinessFormModalProps {
   open: boolean
@@ -21,11 +22,6 @@ interface BusinessFormModalProps {
   options: AdminBusinessOptions
   onClose: () => void
 }
-
-const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-const PHONE_PATTERN = /^[+0-9()\-\s]{3,40}$/
-const UPLOADED_LOGO_PATTERN = /^\/api\/media\/businesses\/[0-9a-f-]+\.(png|jpg|webp)$/i
 
 /**
  * فرم فقط هنگام باز بودن سوار می‌شود؛ مقدار اولیه از کسب‌وکار (ویرایش) یا خالی
@@ -44,7 +40,6 @@ function BusinessForm({
   const createBusiness = useCreateBusiness()
   const updateBusiness = useUpdateBusiness()
   const uploadLogo = useUploadBusinessLogo()
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [name, setName] = useState(business?.name ?? '')
   const [slug, setSlug] = useState(business?.slug ?? '')
@@ -57,14 +52,30 @@ function BusinessForm({
   const [contactPhone, setContactPhone] = useState(business?.contactPhone ?? '')
   const [websiteUrl, setWebsiteUrl] = useState(business?.websiteUrl ?? '')
   const [logoUrl, setLogoUrl] = useState(business?.logoUrl ?? '')
+  const [address, setAddress] = useState(business?.address ?? '')
+  const [mapsUrl, setMapsUrl] = useState(business?.mapsUrl ?? '')
+  const [openingHours, setOpeningHours] = useState(business?.openingHours ?? '')
+  const [instagramUrl, setInstagramUrl] = useState(business?.instagramUrl ?? '')
+  const [telegramUrl, setTelegramUrl] = useState(business?.telegramUrl ?? '')
   const [isPublished, setIsPublished] = useState(business?.isPublished ?? false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
 
   // بخش «تنظیمات بیشتر» وقتی باز می‌شود که فیلدی داخلش خطا دارد یا کسب‌وکار
-  // ویرایشی وب‌سایت یا نشانی لوگو دارد (نشانی صفحه همیشه پر است).
+  // ویرایشی فیلد تکمیلی (وب‌سایت، لوگو، آدرس، نقشه، ساعات کاری یا شبکه‌های اجتماعی) دارد.
   const advancedOpen =
-    ['slug', 'websiteUrl', 'logoUrl'].some((key) => Boolean(fieldErrors[key])) ||
-    Boolean(business && (business.websiteUrl || business.logoUrl))
+    ['slug', 'websiteUrl', 'logoUrl', 'address', 'openingHours', 'mapsUrl', 'instagramUrl', 'telegramUrl'].some(
+      (key) => Boolean(fieldErrors[key]),
+    ) ||
+    Boolean(
+      business &&
+        (business.websiteUrl ||
+          business.logoUrl ||
+          business.address ||
+          business.openingHours ||
+          business.mapsUrl ||
+          business.instagramUrl ||
+          business.telegramUrl),
+    )
   const [logoError, setLogoError] = useState<string | null>(null)
   const [logoNotice, setLogoNotice] = useState<string | null>(null)
 
@@ -131,47 +142,57 @@ function BusinessForm({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const nextErrors: FieldErrors = {}
-    const trimmedName = name.trim()
-    const trimmedSlug = slug.trim()
-    const trimmedTagline = tagline.trim()
-    const trimmedEmail = contactEmail.trim()
-    const trimmedPhone = contactPhone.trim()
-    const trimmedWebsite = websiteUrl.trim()
-    const trimmedLogo = logoUrl.trim()
-
-    if (trimmedName.length < 2) nextErrors.name = 'نام کسب‌وکار باید حداقل ۲ نویسه باشد'
-    if (!categoryId) nextErrors.categoryId = 'دسته کسب‌وکار را انتخاب کنید'
-    if (trimmedSlug && (trimmedSlug.length > 120 || !SLUG_PATTERN.test(trimmedSlug))) {
-      nextErrors.slug = 'نشانی فقط با حروف لاتین کوچک، عدد و خط تیره مجاز است'
-    }
-    if (trimmedTagline.length > 160) nextErrors.tagline = 'حداکثر ۱۶۰ نویسه مجاز است'
-    if (description.length > 5000) nextErrors.description = 'حداکثر ۵۰۰۰ نویسه مجاز است'
-    if (trimmedEmail && !EMAIL_PATTERN.test(trimmedEmail)) nextErrors.contactEmail = 'ایمیل معتبر نیست'
-    if (trimmedPhone && !PHONE_PATTERN.test(trimmedPhone)) nextErrors.contactPhone = 'شماره تلفن معتبر نیست'
-    if (trimmedWebsite && !safeHttpUrl(trimmedWebsite)) {
-      nextErrors.websiteUrl = 'نشانی باید با http:// یا https:// شروع شود'
-    }
-    if (trimmedLogo && !safeHttpUrl(trimmedLogo) && !UPLOADED_LOGO_PATTERN.test(trimmedLogo)) {
-      nextErrors.logoUrl = 'نشانی لوگو باید با http:// یا https:// شروع شود یا فایل آپلودشده باشد'
-    }
+    const nextErrors = validateBusinessForm({
+      name,
+      slug,
+      categoryId,
+      tagline,
+      description,
+      contactEmail,
+      contactPhone,
+      websiteUrl,
+      logoUrl,
+    })
 
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
-    const payload = buildBusinessPayload({
-      name, 
-      slug, 
-      categoryId, 
-      cityId, 
-      tagline, 
-      description, 
-      contactEmail, 
-      contactPhone, 
-      websiteUrl, 
-      logoUrl, 
+    const basePayload = buildBusinessPayload({
+      name,
+      slug,
+      categoryId,
+      cityId,
+      tagline,
+      description,
+      contactEmail,
+      contactPhone,
+      websiteUrl,
+      logoUrl,
       isPublished,
     })
+
+    const hasExtraFields = Boolean(
+      address.trim() ||
+        mapsUrl.trim() ||
+        openingHours.trim() ||
+        instagramUrl.trim() ||
+        telegramUrl.trim() ||
+        business?.address ||
+        business?.mapsUrl ||
+        business?.openingHours ||
+        business?.instagramUrl ||
+        business?.telegramUrl,
+    )
+    const payload = hasExtraFields
+      ? {
+          ...basePayload,
+          address: address.trim() || null,
+          mapsUrl: mapsUrl.trim() || null,
+          openingHours: openingHours.trim() || null,
+          instagramUrl: instagramUrl.trim() || null,
+          telegramUrl: telegramUrl.trim() || null,
+        }
+      : basePayload
 
     const onSuccess = () => onClose()
     const onError = (mutationError: unknown) => {
@@ -208,7 +229,23 @@ function BusinessForm({
           <FormAlert
             fields={fieldErrors}
             fieldLabels={BUSINESS_FIELD_LABELS}
-            shown={['name', 'slug', 'categoryId', 'cityId', 'tagline', 'description', 'contactEmail', 'contactPhone', 'websiteUrl', 'logoUrl']}
+            shown={[
+              'name',
+              'slug',
+              'categoryId',
+              'cityId',
+              'tagline',
+              'description',
+              'contactEmail',
+              'contactPhone',
+              'websiteUrl',
+              'logoUrl',
+              'address',
+              'openingHours',
+              'mapsUrl',
+              'instagramUrl',
+              'telegramUrl',
+            ]}
           >
             {error?.message}
           </FormAlert>
@@ -314,112 +351,63 @@ function BusinessForm({
           placeholder="+46 70 123 45 67"
         />
 
-        <div className="form-grid--full">
-          <AdvancedSection defaultOpen={advancedOpen}>
-            <FormField
-              id="business-slug"
-              label="نشانی صفحه (به انگلیسی)"
-              value={slug}
-              onChange={(event) => {
-                setSlugTouched(true)
-                setSlug(event.target.value.toLowerCase())
-                clearError('slug')
-              }}
-              error={fieldErrors.slug}
-              dir="ltr"
-              maxLength={120}
-              placeholder="auto-generated-from-name"
-              hint="از روی نام خودکار ساخته می‌شود و قابل ویرایش است؛ باید یکتا باشد. اگر خالی بماند، خودکار ساخته می‌شود."
-            />
+        <BusinessAdvancedFields
+          defaultOpen={advancedOpen}
+          slug={slug}
+          websiteUrl={websiteUrl}
+          logoUrl={logoUrl}
+          address={address}
+          openingHours={openingHours}
+          mapsUrl={mapsUrl}
+          instagramUrl={instagramUrl}
+          telegramUrl={telegramUrl}
+          fieldErrors={fieldErrors}
+          onSlugChange={(value) => {
+            setSlugTouched(true)
+            setSlug(value)
+            clearError('slug')
+          }}
+          onWebsiteChange={(value) => {
+            setWebsiteUrl(value)
+            clearError('websiteUrl')
+          }}
+          onLogoUrlChange={(value) => {
+            setLogoUrl(value)
+            setLogoError(null)
+            setLogoNotice(null)
+            clearError('logoUrl')
+          }}
+          onAddressChange={(value) => {
+            setAddress(value)
+            clearError('address')
+          }}
+          onOpeningHoursChange={(value) => {
+            setOpeningHours(value)
+            clearError('openingHours')
+          }}
+          onMapsUrlChange={(value) => {
+            setMapsUrl(value)
+            clearError('mapsUrl')
+          }}
+          onInstagramUrlChange={(value) => {
+            setInstagramUrl(value)
+            clearError('instagramUrl')
+          }}
+          onTelegramUrlChange={(value) => {
+            setTelegramUrl(value)
+            clearError('telegramUrl')
+          }}
+        />
 
-            <div className="form-grid--full">
-              <FormField
-                id="business-website"
-                label="نشانی وب‌سایت"
-                value={websiteUrl}
-                onChange={(event) => {
-                  setWebsiteUrl(event.target.value)
-                  clearError('websiteUrl')
-                }}
-                error={fieldErrors.websiteUrl}
-                dir="ltr"
-                maxLength={2048}
-                placeholder="https://business.se"
-                hint="در پروفایل عمومی به‌صورت پیوند به وب‌سایت شما نمایش داده می‌شود."
-              />
-            </div>
-
-            <div className="form-grid--full">
-              <FormField
-                id="business-logo"
-                label="یا نشانی لوگو"
-                value={logoUrl}
-                onChange={(event) => {
-                  setLogoUrl(event.target.value)
-                  setLogoError(null)
-                  setLogoNotice(null)
-                  clearError('logoUrl')
-                }}
-                error={fieldErrors.logoUrl}
-                dir="ltr"
-                placeholder="https://cdn.example.se/logo.png"
-                hint="آپلود فایل همین مقدار را پر می‌کند؛ نشانی بیرونی هم مجاز است."
-              />
-            </div>
-          </AdvancedSection>
-        </div>
-
-        <div className="form-grid--full">
-          <div className="business-logo-picker">
-            <div className="business-logo-picker__preview">
-              {safeMediaSrc(logoUrl) ? (
-                <img src={safeMediaSrc(logoUrl)!} alt="پیش‌نمایش لوگو" referrerPolicy="no-referrer" />
-              ) : (
-                <span className="business-logo-picker__empty">لوگو</span>
-              )}
-            </div>
-
-            <div className="business-logo-picker__body">
-              <span className="field__label">لوگو</span>
-              <p className="field__hint">
-                PNG، JPEG یا WebP — حداکثر ۲ مگابایت و ۴۰۹۶ پیکسل در هر بُعد.
-              </p>
-
-              <input
-                ref={fileInputRef}
-                id="business-logo-file"
-                className="sr-only"
-                type="file"
-                accept={LOGO_ACCEPT}
-                onChange={handleLogoFile}
-                disabled={busy}
-              />
-
-              <div className="business-logo-picker__actions">
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={busy}
-                >
-                  {uploadLogo.isPending ? 'در حال آپلود…' : logoUrl.trim() ? 'جایگزینی فایل' : 'انتخاب فایل'}
-                </button>
-                {logoUrl.trim() && (
-                  <button type="button" className="btn btn--ghost btn--sm" onClick={clearLogo} disabled={busy}>
-                    حذف لوگو
-                  </button>
-                )}
-              </div>
-
-              {logoError && (
-                <p className="field__error" role="alert">
-                  {logoError}
-                </p>
-              )}
-              {logoNotice && <p className="field__hint business-logo-picker__notice">{logoNotice}</p>}
-            </div>
-          </div>
-        </div>
+        <BusinessLogoPicker
+          logoUrl={logoUrl}
+          busy={busy}
+          uploading={uploadLogo.isPending}
+          error={logoError}
+          notice={logoNotice}
+          onSelectFile={handleLogoFile}
+          onClear={clearLogo}
+        />
 
         <div className="field form-grid--full">
           <span className="field__label">وضعیت انتشار</span>

@@ -33,7 +33,7 @@ export default function NeedsInfoModal({ item: needsInfo, onClose, onResolved }:
             className="btn btn--primary"
             onClick={() =>
               needsInfoRequest.mutate(
-                { id: needsInfo.id, note },
+                { id: needsInfo.id, note, version: needsInfo.version },
                 {
                   onSuccess: () => {
                     onResolved(needsInfo.id, `برای درخواست «${needsInfo.advertiserName}» اطلاعات بیشتری خواسته شد.`)

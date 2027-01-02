@@ -1,39 +1,37 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createCampaignReportLink,
+  extendCampaign,
   fetchAdAvailability,
   fetchAdRequestConflicts,
   fetchExpiringCampaigns,
-  fetchPlacementCalendar,
   searchAdmin,
 } from '@/services/adminService'
 import type { AdminAdRequest, AdminCampaign } from '@/types'
 
-// --- ظرفیت و تقویم ---------------------------------------------------------
+// --- ظرفیت، تمدید و جست‌وجو -------------------------------------------------
+
+export interface AdAvailabilityRange {
+  startsAt: string
+  endsAt: string
+  excludeAdId?: string
+}
 
 export const opsKeys = {
-  availability: (campaignId: string) => ['admin', 'ads', 'availability', campaignId] as const,
-  calendar: (params: { from?: string; to?: string }) => ['admin', 'placements', 'calendar', params] as const,
+  availability: (range: AdAvailabilityRange | null) =>
+    ['admin', 'ads', 'availability', range?.startsAt ?? '', range?.endsAt ?? '', range?.excludeAdId ?? ''] as const,
   expiring: (days: number) => ['admin', 'campaigns', 'expiring', days] as const,
   conflicts: (id: string, days: number, startsAt: string) =>
     ['admin', 'ad-requests', 'conflicts', id, days, startsAt] as const,
   search: (q: string) => ['admin', 'search', q] as const,
 }
 
-export function useAdAvailability(campaignId: string | null) {
+export function useAdAvailability(range: AdAvailabilityRange | null) {
   return useQuery({
-    queryKey: opsKeys.availability(campaignId ?? ''),
-    queryFn: () => fetchAdAvailability(campaignId as string),
-    enabled: Boolean(campaignId),
+    queryKey: opsKeys.availability(range),
+    queryFn: () => fetchAdAvailability(range as AdAvailabilityRange),
+    enabled: Boolean(range?.startsAt && range?.endsAt),
     staleTime: 30 * 1000,
-  })
-}
-
-export function usePlacementCalendar(params: { from?: string; to?: string } = {}) {
-  return useQuery({
-    queryKey: opsKeys.calendar(params),
-    queryFn: () => fetchPlacementCalendar(params),
-    staleTime: 60 * 1000,
   })
 }
 
@@ -42,6 +40,15 @@ export function useExpiringCampaigns(days = 7) {
     queryKey: opsKeys.expiring(days),
     queryFn: () => fetchExpiringCampaigns(days),
     staleTime: 60 * 1000,
+  })
+}
+
+export function useExtendCampaign() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, days, version }: { id: AdminCampaign['id']; days: number; version: number }) =>
+      extendCampaign(id, days, version),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
   })
 }
 

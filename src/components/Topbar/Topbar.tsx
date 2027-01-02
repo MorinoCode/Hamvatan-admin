@@ -2,6 +2,7 @@ import './Topbar.css'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { NAV_ITEMS, findNavGroup } from '@/config/navigation'
+import { ROUTES } from '@/config/routes'
 import { useAuth, useLogout } from '@/hooks/useAuth'
 import { useAdminSearch } from '@/hooks/useAdOps'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -30,6 +31,8 @@ export default function Topbar() {
       {user?.role === 'admin' && (
         <div className="topbar__search">
           <input
+            id="admin-global-search"
+            name="customerSearch"
             className="field__control"
             value={query}
             onChange={(event) => {
@@ -69,13 +72,17 @@ export default function Topbar() {
       )}
 
       <div className="topbar__user">
-        <span className="topbar__avatar" aria-hidden="true">
-          {user?.displayName?.trim().charAt(0) || 'م'}
-        </span>
         <span className="topbar__user-text">
-          <strong>{user?.displayName}</strong>
+          <strong>{user?.displayName || 'مدیر'}</strong>
           <span>{user?.email}</span>
         </span>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          onClick={() => navigate(ROUTES.security)}
+        >
+          امنیت
+        </button>
         <button
           type="button"
           className="btn btn--ghost btn--sm"

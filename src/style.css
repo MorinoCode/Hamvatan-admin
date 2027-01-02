@@ -75,15 +75,9 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.75;
+  line-height: 1.7;
   color: var(--text-900);
   background-color: var(--surface-muted);
-  background-image: radial-gradient(
-    1100px 420px at 60% -160px,
-    rgba(43, 99, 144, 0.1),
-    rgba(43, 99, 144, 0) 70%
-  );
-  background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -274,8 +268,8 @@ button {
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
 }
 
 .panel__head {

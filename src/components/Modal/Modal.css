@@ -53,24 +53,7 @@
 }
 
 .modal__close {
-  /* هدف لمسی ۴۰px حتی روی موبایل؛ دکمهٔ بستن تنها راه خروج سریع است. */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text-500);
-  font-size: 1.2rem;
-  line-height: 1;
-  box-shadow: var(--shadow-xs);
-}
-
-.modal__close:hover {
-  background: var(--surface-muted);
-  color: var(--text-900);
+  flex-shrink: 0;
 }
 
 .modal__body {

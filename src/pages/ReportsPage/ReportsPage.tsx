@@ -73,10 +73,7 @@ export default function ReportsPage() {
 
   return (
     <div className="stack">
-      <PageHeader
-        title="آمار تبلیغات"
-        description="هر تبلیغ چند بار دیده شده و چند بار رویش کلیک شده. این گزارش را می‌توانید برای مشتری بفرستید. آمار هر روز یک بار به‌روز می‌شود."
-      />
+      <PageHeader title="آمار تبلیغات" />
 
       <div className="panel toolbar">
         <div>
@@ -97,7 +94,7 @@ export default function ReportsPage() {
           description={
             stepUpAction.type === 'csv'
               ? 'دریافت خروجی CSV داده‌ی تجاری را یک‌جا بیرون می‌برد؛ برای ادامه هویت خود را دوباره تأیید کنید.'
-              : 'ساخت لینک عمومی گزارش کمپین تأیید مجدد می‌خواهد؛ برای ادامه هویت خود را دوباره تأیید کنید.'
+              : 'ساخت لینک گزارش تبلیغ تأیید مجدد می‌خواهد؛ برای ادامه هویت خود را دوباره تأیید کنید.'
           }
           onVerified={() => {
             const action = stepUpAction
@@ -127,8 +124,8 @@ export default function ReportsPage() {
           {shareUrl && (
             <div className="panel stack">
               <p className="muted">
-                لینک گزارش ساخته شد (۳۰ روز، ۳۰ روز اعتبار). این نشانی را برای آگهی‌دهنده بفرستید؛
-                فقط آمار همان کمپین را نشان می‌دهد.
+                لینک گزارش ساخته شد (۳۰ روز اعتبار). این نشانی را برای مشتری بفرستید تا فقط آمار
+                همین تبلیغ را ببیند.
               </p>
               <input className="field__control" dir="ltr" readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} />
               <div>
@@ -141,14 +138,14 @@ export default function ReportsPage() {
 
           <section className="panel">
             <div className="panel__head">
-              <h2 className="panel__title">کمپین‌ها</h2>
+              <h2 className="panel__title">بر اساس مشتری</h2>
             </div>
             {data.campaigns.length === 0 ? (
               <p className="muted">در این بازه آماری ثبت نشده است.</p>
             ) : (
               <div className="table-wrap">
                 <table className="table">
-                  <thead><tr><th>کمپین</th><th>آگهی‌دهنده</th><th>نمایش</th><th>کلیک</th><th>CTR</th><th>وضعیت داده</th>{canShare && <th />}</tr></thead>
+                  <thead><tr><th>عنوان</th><th>مشتری</th><th>نمایش</th><th>کلیک</th><th>CTR</th><th>وضعیت داده</th>{canShare && <th />}</tr></thead>
                   <tbody>
                     {data.campaigns.map((row) => (
                       <tr key={row.id}>
@@ -214,10 +211,10 @@ export default function ReportsPage() {
 
           <section className="panel">
             <div className="panel__head">
-              <h2 className="panel__title">کریتیوها</h2>
+              <h2 className="panel__title">بنرها</h2>
             </div>
             {data.creatives.length === 0 ? (
-              <p className="muted">آماری برای کریتیوها ثبت نشده است.</p>
+              <p className="muted">آماری برای بنرها ثبت نشده است.</p>
             ) : (
               <div className="table-wrap">
                 <table className="table">

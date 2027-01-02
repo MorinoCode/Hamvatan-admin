@@ -1,10 +1,15 @@
 .ad-requests-filter {
-  flex: 0 1 170px;
+  flex: 1 1 160px;
+  min-width: 140px;
 }
 
-/* چک‌باکس فیلتر فشرده می‌ماند و با عرض ۱۷۰px وسط ردیف دوم نمی‌افتد. */
+/* چک‌باکس فیلتر هم‌تراز با ارتفاع ورودی‌ها می‌نشیند و وسط ردیف لق نمی‌زند. */
 .checkbox.ad-requests-filter {
   flex: 0 0 auto;
+  min-width: 0;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
 }
 
@@ -122,7 +127,7 @@
  * دکمه‌ها شبکهٔ دوستونی هم‌عرض‌اند: یک ردیف دکمه به عرض ۳۳۰px جدول را از
  * فضای پنل پهن‌تر می‌کرد و ۱۳۲px اسکرول افقی می‌ساخت.
  */
-@media (min-width: 901px) {
+@media (min-width: 1101px) {
   .table-wrap .ad-requests-table th:last-child,
   .table-wrap .ad-requests-table td.ad-requests-actions {
     width: 1%;
@@ -155,14 +160,10 @@
 }
 
 /*
- * موبایل/تبلت کوچک: جدول ۷ ستونی به کارت تبدیل می‌شود.
- *
- * قبلاً همین‌جا فقط اسکرول افقی داشت و ستون عملیات (که زیر ۱۲۸۰px sticky
- * است) تقریباً تمام عرض ۳۹۰px را می‌گرفت؛ نتیجه این بود که دادهٔ ردیف زیر
- * دکمه‌ها گم می‌شد. حالا هر ردیف یک کارت مستقل است، سرستون‌ها حذف می‌شوند و
- * برچسب هر سلول از data-label می‌آید.
+ * موبایل/تبلت و صفحه‌های زیر ۱۱۰۰px: جدول ۷ ستونی به کارت مستقل تبدیل می‌شود
+ * تا ستون عملیات هیچ‌وقت روی داده‌ها نیفتد و اسکرول افقی ایجاد نشود.
  */
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .table-wrap:has(.ad-requests-table) {
     overflow: visible;
   }

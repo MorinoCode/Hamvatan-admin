@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   useRestoreAd: vi.fn(),
   useUpdateAd: vi.fn(),
   useAdvertisers: vi.fn(),
-  useCampaigns: vi.fn(),
   useExtendCampaign: vi.fn(),
   useExpiringCampaigns: vi.fn(),
   usePlacements: vi.fn(),
@@ -30,8 +29,10 @@ vi.mock('@/hooks/useAdminAds', () => ({
   useUpdateAd: mocks.useUpdateAd,
 }))
 vi.mock('@/hooks/useAdvertisers', () => ({ useAdvertisers: mocks.useAdvertisers }))
-vi.mock('@/hooks/useCampaigns', () => ({ useCampaigns: mocks.useCampaigns, useExtendCampaign: mocks.useExtendCampaign }))
-vi.mock('@/hooks/useAdOps', () => ({ useExpiringCampaigns: mocks.useExpiringCampaigns }))
+vi.mock('@/hooks/useAdOps', () => ({
+  useExpiringCampaigns: mocks.useExpiringCampaigns,
+  useExtendCampaign: mocks.useExtendCampaign,
+}))
 vi.mock('@/hooks/usePlacements', () => ({ usePlacements: mocks.usePlacements }))
 vi.mock('@/hooks/useDebouncedValue', () => ({ useDebouncedValue: mocks.useDebouncedValue }))
 vi.mock('@/components/AdFormModal/AdFormModal', () => ({
@@ -133,7 +134,6 @@ beforeEach(() => {
   mocks.useRestoreAd.mockReturnValue({ mutate: restoreAdMutate, isPending: false })
   mocks.useUpdateAd.mockReturnValue({ mutate: updateAdMutate, isPending: false, error: null })
   mocks.useAdvertisers.mockReturnValue({ data: { items: [{ id: 'adv', name: 'آگهی‌دهنده' }], total: 1 } })
-  mocks.useCampaigns.mockReturnValue({ data: { items: [{ id: 'c1', name: 'کمپین' }], total: 1 } })
   mocks.useExtendCampaign.mockReturnValue({ mutate: extendMutate, isPending: false, error: null })
   mocks.useExpiringCampaigns.mockReturnValue({ data: { items: [] } })
   mocks.usePlacements.mockReturnValue({ data: [{ code: 'news-top', label: 'بالا' }] })
@@ -366,12 +366,13 @@ describe('AdsPage', () => {
     expect(extendMutate).toHaveBeenCalledWith({ id: 'c1', days: 7, version: 1 })
   })
 
-  it('بارگذاری، خطا، خالی، آرشیو فیلتر و نبود آگهی‌دهنده را پوشش می‌دهد', () => {
+  it('بارگذاری، خطا، خالی و آرشیو فیلتر را بدون قفل شدن ساخت تبلیغ پوشش می‌دهد', () => {
     mocks.useAdminAds.mockReturnValue({ isPending: true, isError: false, data: undefined })
     mocks.useAdvertisers.mockReturnValue({ data: { items: [], total: 0 } })
     const { unmount } = renderPage()
     expect(screen.getByText('در حال دریافت آگهی‌ها…')).toBeInTheDocument()
-    expect(screen.getByText(/اول یک آگهی‌دهنده/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تبلیغ جدید' })).not.toBeDisabled()
+    expect(screen.getByRole('link', { name: 'تنظیم جایگاه‌ها' })).toBeInTheDocument()
     unmount()
     mocks.useAdminAds.mockReturnValue({ isPending: false, isError: true, error: new Error('قطع'), data: undefined })
     const error = renderPage()
@@ -379,10 +380,9 @@ describe('AdsPage', () => {
     error.unmount()
     mocks.useAdminAds.mockReturnValue({ isPending: false, isError: false, data: { items: [], total: 0 } })
     mocks.useAdvertisers.mockReturnValue({ data: { items: [{ id: 'adv', name: 'a' }], total: 1 } })
-    mocks.useCampaigns.mockReturnValue({ data: { items: [], total: 0 } })
     renderPage()
-    expect(screen.getByText('آگهی‌ای با این فیلترها نیست')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'تبلیغ جدید' }).every((b) => b.hasAttribute('disabled'))).toBe(true)
+    expect(screen.getByText('تبلیغی با این فیلترها نیست')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'تبلیغ جدید' }).every((b) => !b.hasAttribute('disabled'))).toBe(true)
     const archive = screen.getByRole('button', { name: 'آرشیوها' })
     fireEvent.click(archive)
     expect(archive).toHaveTextContent('بازگشت به فعال')
@@ -446,14 +446,13 @@ describe('شاخه‌های باقی‌ماندهٔ تبلیغات', () => {
     expect(screen.getAllByText('آگهی‌دهنده').length).toBeGreaterThan(0)
   })
 
-  it('قالب ناسازگار جایگاه را هشدار می‌دهد و نبود داده را تحمل می‌کند', () => {
-    const bad = { ...adBase, type: 'text-link', placements: ['news-top'] }
-    mocks.useAdminAds.mockReturnValue({ isPending: false, isError: false, data: { items: [bad], total: 1 } })
+  it('نبود دادهٔ جایگاه و مشتریان را تحمل می‌کند و مودال‌ها را می‌بندد', () => {
+    const textAd = { ...adBase, type: 'text-link', placements: ['news-top'] }
+    mocks.useAdminAds.mockReturnValue({ isPending: false, isError: false, data: { items: [textAd], total: 1 } })
     mocks.usePlacements.mockReturnValue({ data: undefined })
     mocks.useAdvertisers.mockReturnValue({ data: undefined })
-    mocks.useCampaigns.mockReturnValue({ data: undefined })
     render(<MemoryRouter><AdsPage /></MemoryRouter>)
-    expect(screen.getByTitle('قالب این آگهی در این جایگاه نمایش داده نمی‌شود')).toBeInTheDocument()
+    expect(screen.getByText('news-top')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'ویرایش' }))
     fireEvent.click(screen.getByRole('button', { name: 'بستن فرم' }))
     fireEvent.click(screen.getAllByRole('button', { name: 'آرشیو' })[0])

@@ -390,7 +390,7 @@ describe('شمارش خبرهای خودکار در «منتظر رسیدگی»'
         <AttentionPanel counts={legacy} canOpen={() => true} />
       </MemoryRouter>,
     )
-    expect(screen.getByText('همه‌چیز رسیدگی شده است')).toBeInTheDocument()
+    expect(screen.getByText('موردی در انتظار نیست')).toBeInTheDocument()
     expect(attentionCountFor(legacy, '/news-review')).toBe(0)
   })
 })

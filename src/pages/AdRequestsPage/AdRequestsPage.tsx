@@ -1,5 +1,5 @@
 import './AdRequestsPage.css'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import PageHeader from '@/components/PageHeader/PageHeader'
@@ -108,19 +108,16 @@ export default function AdRequestsPage() {
 
   useAdRequestShortcuts(Boolean(approving || rejecting || needsInfo || editing || meta || preview || bulkOpen))
 
-  const toggleSelected = (id: string) => {
+  const toggleSelected = useCallback((id: string) => {
     setSelected((current) => {
       if (current.includes(id)) return current.filter((item) => item !== id)
       return current.length >= BULK_MAX_ROWS ? current : [...current, id]
     })
-  }
+  }, [])
 
   return (
     <div className="stack">
-      <PageHeader
-        title="درخواست‌های تبلیغ"
-        description="هر آگهی ثبت‌شده پیش از انتشار اینجا بازبینی می‌شود. می‌توانید محتوا را اصلاح کنید، اطلاعات بخواهید، دلیل رد را ثبت کنید و انتشار را زمان‌بندی کنید."
-      />
+      <PageHeader title="درخواست‌های تبلیغ" />
 
       <AdRequestCapacityStrip />
 

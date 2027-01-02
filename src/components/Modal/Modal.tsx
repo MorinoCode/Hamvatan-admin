@@ -123,8 +123,8 @@ export default function Modal({ open, title, description, onClose, children, foo
             </h2>
             {description && <p className="modal__description">{description}</p>}
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="بستن">
-            ×
+          <button type="button" className="btn btn--ghost btn--sm modal__close" onClick={onClose} aria-label="بستن">
+            بستن
           </button>
         </header>
 

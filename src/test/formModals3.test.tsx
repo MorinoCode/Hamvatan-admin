@@ -38,28 +38,6 @@ const advertisers = [
   { id: 'a1', name: 'آگهی‌دهنده' },
   { id: 'a2', name: 'دیگری' },
 ] as never
-const campaigns = [
-  {
-    id: 'c1',
-    advertiserId: 'a1',
-    name: 'کمپین',
-    startsAt: '2026-01-01T00:00:00.000Z',
-    endsAt: '2026-02-01T00:00:00.000Z',
-    status: 'active',
-    version: 1,
-    budgetTotal: null,
-  },
-  {
-    id: 'c2',
-    advertiserId: 'a2',
-    name: 'کمپین دو',
-    startsAt: '2026-01-01T00:00:00.000Z',
-    endsAt: '2026-02-01T00:00:00.000Z',
-    status: 'draft',
-    version: 1,
-    budgetTotal: null,
-  },
-] as never
 const placements = [
   { code: 'news-top', label: 'بالای خانه' },
   { code: 'new-place', label: 'جایگاه تازه' },
@@ -80,7 +58,16 @@ const ad = {
   isActive: true,
   state: 'live',
   version: 4,
-  campaign: campaigns[0],
+  campaign: {
+    id: 'c1',
+    advertiserId: 'a1',
+    name: 'کمپین',
+    startsAt: '2026-01-01T00:00:00.000Z',
+    endsAt: '2026-02-01T00:00:00.000Z',
+    status: 'active',
+    version: 1,
+    budgetTotal: null,
+  },
   advertiser: advertisers[0],
   placements: ['news-top'],
   waitlistedPlacements: [],
@@ -102,41 +89,72 @@ describe('AdFormModal', () => {
         open
         ad={null}
         advertisers={advertisers}
-        campaigns={campaigns}
         placements={placements}
         onClose={vi.fn()}
         {...props}
       />,
     )
 
-  it('بدون آگهی‌دهنده، کمپین و جایگاه خطا می‌دهد', () => {
-    renderNew({ advertisers: [], campaigns: [], placements: [] })
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره آگهی' }))
-    expect(screen.getByText('آگهی‌دهنده را انتخاب کنید')).toBeInTheDocument()
-    expect(screen.getByText('کمپین را انتخاب کنید')).toBeInTheDocument()
-    expect(screen.getByText('حداقل یک جایگاه انتخاب کنید')).toBeInTheDocument()
-    expect(screen.getByText(/هیچ جایگاهی ثبت نشده/)).toBeInTheDocument()
+  it('بدون نام مشتری و جایگاه خطا می‌دهد', () => {
+    renderNew({ advertisers: [], placements: [] })
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار' }))
+    expect(screen.getAllByText('نام مشتری را وارد کنید').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('حداقل یک جایگاه انتخاب کنید').length).toBeGreaterThan(0)
+    expect(screen.getByText(/جایگاهی ثبت نشده/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'فقط جایگاه‌های خالی' })).toBeDisabled()
     expect(createAd).not.toHaveBeenCalled()
   })
 
-  it('کمپین‌ها را بر اساس آگهی‌دهنده فیلتر می‌کند و آگهی کامل می‌سازد', () => {
+  it('تاریخ دلخواه نامعتبر را رد می‌کند', () => {
+    renderNew()
+    fireEvent.change(screen.getByLabelText('نام مشتری', { exact: false }), {
+      target: { value: 'رستوران شیراز' },
+    })
+    fireEvent.change(screen.getByLabelText('مدت نمایش', { exact: false }), {
+      target: { value: 'custom' },
+    })
+    fireEvent.change(screen.getByLabelText('از تاریخ', { exact: false }), {
+      target: { value: '2026-05-10' },
+    })
+    fireEvent.change(screen.getByLabelText('تا تاریخ', { exact: false }), {
+      target: { value: '2026-05-05' },
+    })
+    fireEvent.click(screen.getByRole('checkbox', { name: /بالای خانه/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار' }))
+    expect(screen.getAllByText('تاریخ پایان باید بعد از تاریخ شروع باشد').length).toBeGreaterThan(0)
+    expect(createAd).not.toHaveBeenCalled()
+  })
+
+  it('در یک درخواست کامل تبلیغ جدید با بازهٔ دلخواه و فیلدهای اختیاری می‌سازد', () => {
     const onClose = vi.fn()
     renderNew({ onClose })
-    fireEvent.change(screen.getByLabelText('آگهی‌دهنده', { exact: false }), { target: { value: 'a2' } })
-    fireEvent.change(screen.getByLabelText(/^کمپین/), { target: { value: 'c2' } })
+    fireEvent.change(screen.getByLabelText('نام مشتری', { exact: false }), {
+      target: { value: ' رستوران شیراز ' },
+    })
+    fireEvent.change(screen.getByLabelText('مدت نمایش', { exact: false }), {
+      target: { value: 'custom' },
+    })
+    fireEvent.change(screen.getByLabelText('از تاریخ', { exact: false }), {
+      target: { value: '2026-06-01' },
+    })
+    fireEvent.change(screen.getByLabelText('تا تاریخ', { exact: false }), {
+      target: { value: '2026-06-30' },
+    })
     fireEvent.change(screen.getByLabelText('عنوان', { exact: false }), { target: { value: ' تیتر ' } })
     fireEvent.change(screen.getByLabelText('نام نمایشی اسپانسر', { exact: false }), { target: { value: ' اسپانسر ' } })
     fireEvent.change(screen.getByLabelText('توضیح کوتاه', { exact: false }), { target: { value: ' توضیح ' } })
-    fireEvent.change(screen.getByLabelText('نشانی مقصد', { exact: false }), { target: { value: 'https://x.se' } })
-    fireEvent.change(screen.getByLabelText('متن دکمه (اختیاری)', { exact: false }), { target: { value: ' برو ' } })
+    fireEvent.change(screen.getByLabelText('لینک مقصد (اختیاری)', { exact: false }), { target: { value: 'https://x.se' } })
+    fireEvent.change(screen.getByLabelText('متن دکمه', { exact: false }), { target: { value: ' برو ' } })
     fireEvent.change(screen.getByLabelText('اولویت', { exact: false }), { target: { value: '5' } })
-    fireEvent.click(screen.getAllByRole('checkbox')[0])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'تبلیغ فعال باشد' }))
     fireEvent.click(screen.getByRole('checkbox', { name: /بالای خانه/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره آگهی' }))
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار' }))
+
     expect(createAd).toHaveBeenCalledWith(
       expect.objectContaining({
-        campaignId: 'c2',
+        advertiserName: 'رستوران شیراز',
+        startsAt: '2026-06-01T00:00:00.000Z',
+        endsAt: '2026-06-30T23:59:59.000Z',
         title: 'تیتر',
         sponsor: 'اسپانسر',
         description: 'توضیح',
@@ -158,51 +176,46 @@ describe('AdFormModal', () => {
 
   it('تصویر بدون ابعاد را رد می‌کند و لینک متنی تصویر را پنهان می‌کند', () => {
     renderNew()
-    fireEvent.change(screen.getByLabelText(/^کمپین/), { target: { value: 'c1' } })
+    fireEvent.change(screen.getByLabelText('نام مشتری', { exact: false }), { target: { value: 'مشتری' } })
     fireEvent.click(screen.getByRole('checkbox', { name: /بالای خانه/ }))
     fireEvent.change(screen.getByLabelText('یا نشانی تصویر', { exact: false }), { target: { value: 'https://a.se/i.png' } })
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره آگهی' }))
-    expect(screen.getByText('عرض و ارتفاع تصویر را وارد کنید')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار' }))
+    expect(screen.getAllByText('عرض و ارتفاع تصویر را وارد کنید').length).toBeGreaterThan(0)
     fireEvent.change(screen.getByLabelText('عرض تصویر (px)', { exact: false }), { target: { value: '10' } })
     fireEvent.change(screen.getByLabelText('ارتفاع تصویر (px)', { exact: false }), { target: { value: '20' } })
     fireEvent.change(screen.getByLabelText('قالب نمایش', { exact: false }), { target: { value: 'text-link' } })
     expect(screen.queryByLabelText('یا نشانی تصویر', { exact: false })).not.toBeInTheDocument()
-    expect(screen.getByText(/این جایگاه لینک متنی را نمایش نمی‌دهد/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره آگهی' }))
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار' }))
     expect(createAd).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'text-link', imageUrl: null, imageWidth: null, imageHeight: null }),
       expect.any(Object),
     )
   })
 
-  it('ظرفیت پر و صف انتظار را مدیریت می‌کند', () => {
+  it('ظرفیت پر و صف انتظار را در ثبت یک‌مرحله‌ای مدیریت می‌کند', () => {
     mocks.availability.mockReturnValue({
       data: { placements: [{ code: 'news-top', booked: 1, maxItems: 1, full: true }] },
       isPending: false,
       isError: false,
     })
     renderNew()
-    fireEvent.change(screen.getByLabelText(/^کمپین/), { target: { value: 'c1' } })
+    fireEvent.change(screen.getByLabelText('نام مشتری', { exact: false }), { target: { value: 'مشتری' } })
     fireEvent.click(screen.getByRole('checkbox', { name: /بالای خانه/ }))
-    expect(screen.getByText(/ظرفیت این کمپین: 1 از 1/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره آگهی' }))
-    expect(screen.getByText(/صف انتظار را تأیید کنید/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('checkbox', { name: /به صف انتظار/ }))
-    expect(screen.getByText(/1 جایگاه در صف انتظار/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره آگهی' }))
+    expect(screen.getByText(/پر \(1 از 1\)/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار' }))
+    expect(screen.getAllByText(/صف انتظار را تأیید کنید/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('checkbox', { name: /قرار دادن در صف انتظار/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار' }))
     expect(createAd).toHaveBeenCalledWith(expect.objectContaining({ queue: true }), expect.any(Object))
   })
 
-  it('فقط جایگاه‌های خالی را انتخاب می‌کند و وضعیت بررسی ظرفیت را نشان می‌دهد', () => {
+  it('فقط جایگاه‌های خالی را انتخاب می‌کند و حین بارگذاری غیرفعال است', () => {
     mocks.availability.mockReturnValue({
       data: { placements: [{ code: 'news-top', booked: 1, maxItems: 1, full: true }] },
       isPending: true,
-      isError: true,
+      isError: false,
     })
     const pending = renderNew()
-    fireEvent.change(screen.getByLabelText(/^کمپین/), { target: { value: 'c1' } })
-    expect(screen.getByText(/در حال بررسی ظرفیت/)).toBeInTheDocument()
-    expect(screen.getByText(/بررسی ظرفیت ممکن نشد/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'فقط جایگاه‌های خالی' })).toBeDisabled()
     pending.unmount()
 
@@ -212,11 +225,9 @@ describe('AdFormModal', () => {
       isError: false,
     })
     renderNew()
-    fireEvent.change(screen.getByLabelText(/^کمپین/), { target: { value: 'c1' } })
     fireEvent.click(screen.getByRole('button', { name: 'فقط جایگاه‌های خالی' }))
     expect(screen.getByRole('checkbox', { name: /جایگاه تازه/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /بالای خانه/ })).not.toBeChecked()
-    expect(screen.getByText(/نامشخص \(جایگاه تازه\)/)).toBeInTheDocument()
   })
 
   it('آپلود تصویر را اعتبارسنجی، ثبت و حذف می‌کند', async () => {
@@ -255,17 +266,16 @@ describe('AdFormModal', () => {
         open
         ad={ad}
         advertisers={advertisers}
-        campaigns={campaigns}
         placements={placements}
         onClose={vi.fn()}
       />,
     )
     expect(screen.getByRole('button', { name: 'در حال آپلود…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'حذف تصویر' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'ذخیره آگهی' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'ذخیره تغییرات' })).toBeDisabled()
   })
 
-  it('ویرایش را بدون کمپین و با نسخه می‌فرستد', () => {
+  it('ویرایش را همراه با نام مشتری، تاریخ‌های قابل ویرایش و نسخه می‌فرستد', () => {
     const onClose = vi.fn()
     mocks.updateAd.mockReturnValue(mutation(updateAdFn, { error: new Error('خطای ویرایش') }))
     render(
@@ -273,32 +283,42 @@ describe('AdFormModal', () => {
         open
         ad={ad}
         advertisers={advertisers}
-        campaigns={campaigns}
         placements={placements}
         onClose={onClose}
       />,
     )
-    expect(screen.getByText('ویرایش آگهی')).toBeInTheDocument()
+    expect(screen.getByText('ویرایش تبلیغ')).toBeInTheDocument()
     expect(screen.getByText('خطای ویرایش')).toBeInTheDocument()
-    expect(screen.getByLabelText('آگهی‌دهنده', { exact: false })).toBeDisabled()
-    expect(screen.getByLabelText(/^کمپین/)).toBeDisabled()
+    expect(screen.getByLabelText('نام مشتری', { exact: false })).toHaveValue('آگهی‌دهنده')
+    expect(screen.getByLabelText('از تاریخ', { exact: false })).toHaveValue('2026-01-01')
+    expect(screen.getByLabelText('تا تاریخ', { exact: false })).toHaveValue('2026-02-01')
     expect(screen.getByAltText('پیش‌نمایش تصویر آگهی')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('نام مشتری', { exact: false }), { target: { value: 'مشتری تازه' } })
+    fireEvent.change(screen.getByLabelText('تا تاریخ', { exact: false }), { target: { value: '2026-03-01' } })
     fireEvent.submit(document.getElementById('ad-form')!)
     const patch = updateAdFn.mock.calls[0][0] as { id: string; payload: Record<string, unknown> }
     expect(patch.id).toBe('ad1')
-    expect(patch.payload).not.toHaveProperty('campaignId')
-    expect(patch.payload).toMatchObject({ version: 4, imageWidth: 100, imageHeight: 50, placementCodes: ['news-top'] })
+    expect(patch.payload).toMatchObject({
+      advertiserName: 'مشتری تازه',
+      startsAt: '2026-01-01T00:00:00.000Z',
+      endsAt: '2026-03-01T23:59:59.000Z',
+      version: 4,
+      imageWidth: 100,
+      imageHeight: 50,
+      placementCodes: ['news-top'],
+    })
     act(() => updateAdFn.mock.calls[0][1].onError({ fields: { title: 'سرور' } }))
-    expect(screen.getByText('سرور')).toBeInTheDocument()
+    expect(screen.getAllByText('سرور').length).toBeGreaterThan(0)
   })
 })
 
 describe('حالت‌های تعاملی باقی‌مانده آگهی', () => {
   const renderNew = () =>
-    render(<AdFormModal open ad={null} advertisers={advertisers} campaigns={campaigns} placements={placements} onClose={vi.fn()} />)
+    render(<AdFormModal open ad={null} advertisers={advertisers} placements={placements} onClose={vi.fn()} />)
 
   it('فرم بسته چیزی رندر نمی‌کند', () => {
-    render(<AdFormModal open={false} ad={null} advertisers={[]} campaigns={[]} placements={[]} onClose={vi.fn()} />)
+    render(<AdFormModal open={false} ad={null} advertisers={[]} placements={[]} onClose={vi.fn()} />)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -309,21 +329,20 @@ describe('حالت‌های تعاملی باقی‌مانده آگهی', () => 
       isError: false,
     })
     renderNew()
-    fireEvent.change(screen.getByLabelText(/^کمپین/), { target: { value: 'c1' } })
     const box = screen.getByRole('checkbox', { name: /بالای خانه/ })
     fireEvent.click(box)
     expect(box).toBeChecked()
     fireEvent.click(box)
     expect(box).not.toBeChecked()
-    expect(screen.getByText(/ظرفیت این کمپین: 1 از 3/)).toBeInTheDocument()
-    expect(screen.queryByText(/نیازمند صف انتظار/)).not.toBeInTheDocument()
+    expect(screen.getByText(/خالی \(1 از 3\)/)).toBeInTheDocument()
+    expect(screen.queryByText(/قرار دادن در صف انتظار/)).not.toBeInTheDocument()
   })
 
   it('کلیک انتخاب فایل و بازگشت خطای بدون پیام را پوشش می‌دهد', async () => {
     const onClose = vi.fn()
     mocks.updateAd.mockReturnValue(mutation(updateAdFn))
     render(
-      <AdFormModal open ad={ad} advertisers={advertisers} campaigns={campaigns} placements={placements} onClose={onClose} />,
+      <AdFormModal open ad={ad} advertisers={advertisers} placements={placements} onClose={onClose} />,
     )
     const click = vi.spyOn(HTMLInputElement.prototype, 'click')
     fireEvent.click(screen.getByRole('button', { name: 'جایگزینی فایل' }))
@@ -347,19 +366,19 @@ describe('حالت‌های تعاملی باقی‌مانده آگهی', () => 
   })
 
   it('نشانی‌های ناامن تصویر و مقصد را رد می‌کند', () => {
-    render(<AdFormModal open ad={ad} advertisers={advertisers} campaigns={campaigns} placements={placements} onClose={vi.fn()} />)
+    render(<AdFormModal open ad={ad} advertisers={advertisers} placements={placements} onClose={vi.fn()} />)
     fireEvent.change(document.querySelector('#ad-image')!, { target: { value: 'javascript:alert(1)' } })
-    fireEvent.change(screen.getByLabelText('نشانی مقصد', { exact: false }), { target: { value: 'javascript:alert(2)' } })
+    fireEvent.change(screen.getByLabelText('لینک مقصد (اختیاری)', { exact: false }), { target: { value: 'javascript:alert(2)' } })
     fireEvent.submit(document.getElementById('ad-form')!)
-    expect(screen.getByText(/نشانی تصویر باید با http/)).toBeInTheDocument()
-    expect(screen.getByText(/نشانی مقصد باید با http/)).toBeInTheDocument()
+    expect(screen.getAllByText(/نشانی تصویر باید با http/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/نشانی مقصد باید با http/).length).toBeGreaterThan(0)
   })
 })
 
 describe('باز بودن اولیهٔ تنظیمات بیشتر آگهی ویرایشی', () => {
-  const bare = { ...(ad as object), sponsor: '', ctaLabel: '', imageUrl: '', priority: 0 }
+  const bare = { ...(ad as object), sponsor: '', ctaLabel: '', description: '', priority: 0 }
   const detailsFor = (item: object) => {
-    render(<AdFormModal open ad={item as never} advertisers={advertisers} campaigns={campaigns} placements={placements} onClose={vi.fn()} />)
+    render(<AdFormModal open ad={item as never} advertisers={advertisers} placements={placements} onClose={vi.fn()} />)
     return document.querySelector('details.advanced-section') as HTMLDetailsElement
   }
 
@@ -370,7 +389,7 @@ describe('باز بودن اولیهٔ تنظیمات بیشتر آگهی ویر
   it.each([
     ['sponsor', 'اسپانسر'],
     ['ctaLabel', 'کلیک'],
-    ['imageUrl', 'https://a.se/i.png'],
+    ['description', 'توضیح کوتاه'],
     ['priority', 2],
   ])('فقط با مقدار %s باز می‌شود', (key, value) => {
     expect(detailsFor({ ...bare, [key]: value }).open).toBe(true)
@@ -380,7 +399,7 @@ describe('باز بودن اولیهٔ تنظیمات بیشتر آگهی ویر
 describe('نبود دادهٔ ظرفیت', () => {
   it('فرم را با نبود جایگاه‌های ظرفیت باز می‌کند', () => {
     mocks.availability.mockReturnValue({ data: undefined, isPending: false })
-    render(<AdFormModal open ad={null} advertisers={advertisers} campaigns={campaigns} placements={[]} onClose={vi.fn()} />)
+    render(<AdFormModal open ad={null} advertisers={advertisers} placements={[]} onClose={vi.fn()} />)
     expect(document.getElementById('ad-form')).toBeInTheDocument()
   })
 })

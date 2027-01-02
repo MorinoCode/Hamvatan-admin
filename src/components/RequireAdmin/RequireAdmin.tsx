@@ -4,7 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import { canOpenRoute, isStaffRole } from '@/config/access'
 import { ROUTE_PATTERNS } from '@/config/routes'
-import { useAuth, useLogout } from '@/hooks/useAuth'
+import { useAuth, useLogout, useTwoFactorRequired } from '@/hooks/useAuth'
 
 interface RequireAdminProps {
   children: ReactNode
@@ -20,6 +20,7 @@ interface RequireAdminProps {
  */
 export default function RequireAdmin({ children, path }: RequireAdminProps) {
   const { user, isLoading, isError, refetch } = useAuth()
+  const twoFactorRequired = useTwoFactorRequired()
   const location = useLocation()
   const logout = useLogout()
 
@@ -66,6 +67,16 @@ export default function RequireAdmin({ children, path }: RequireAdminProps) {
         </div>
       </div>
     )
+  }
+
+  if (
+    twoFactorRequired === true &&
+    (user.role === 'admin' || user.role === 'moderator') &&
+    user.twoFactorEnabled === false &&
+    path !== ROUTE_PATTERNS.security &&
+    location.pathname !== ROUTE_PATTERNS.security
+  ) {
+    return <Navigate to={ROUTE_PATTERNS.security} replace />
   }
 
   return children

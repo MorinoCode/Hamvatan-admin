@@ -11,8 +11,6 @@ const mocks = vi.hoisted(() => ({
   useAuditPage: vi.fn(),
   usePlacements: vi.fn(),
   useUpdatePlacement: vi.fn(),
-  usePlacementCapacity: vi.fn(),
-  usePlacementCalendar: vi.fn(),
 }))
 
 vi.mock('@/hooks/useDashboard', () => ({ useDashboard: mocks.useDashboard }))
@@ -26,9 +24,7 @@ vi.mock('@/hooks/useAdminOps', () => ({ useAuditPage: mocks.useAuditPage }))
 vi.mock('@/hooks/usePlacements', () => ({
   usePlacements: mocks.usePlacements,
   useUpdatePlacement: mocks.useUpdatePlacement,
-  usePlacementCapacity: mocks.usePlacementCapacity,
 }))
-vi.mock('@/hooks/useAdOps', () => ({ usePlacementCalendar: mocks.usePlacementCalendar }))
 
 import DashboardPage from '@/pages/DashboardPage/DashboardPage'
 import LoginPage from '@/pages/LoginPage/LoginPage'
@@ -80,8 +76,6 @@ beforeEach(() => {
   mocks.useAuditPage.mockReturnValue({ isPending: false, isError: false, data: undefined, isFetching: false })
   mocks.usePlacements.mockReturnValue({ isPending: false, isError: false, data: [placement] })
   mocks.useUpdatePlacement.mockReturnValue({ mutate: vi.fn(), isPending: false, variables: undefined, error: null })
-  mocks.usePlacementCapacity.mockReturnValue({ isPending: false, isError: false, data: undefined })
-  mocks.usePlacementCalendar.mockReturnValue({ isPending: false, isError: false, data: undefined })
 })
 
 describe('DashboardPage', () => {
@@ -97,12 +91,12 @@ describe('DashboardPage', () => {
   it('کارهای منتظر رسیدگی را فقط برای بخش‌های مجاز نقش نشان می‌دهد', () => {
     mocks.useAuth.mockReturnValue({ user: adminUser, isLoading: false, isError: false })
     const { unmount } = render(<MemoryRouter><DashboardPage /></MemoryRouter>)
-    expect(screen.getByRole('heading', { name: 'منتظر رسیدگی شما' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'منتظر رسیدگی' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /درخواست تبلیغ/ })).toHaveAttribute('href', '/ad-requests')
     expect(screen.getByRole('link', { name: /ایمیل ارسال‌نشده/ })).toHaveAttribute('href', '/notifications')
     unmount()
 
-    // ناظر صف ایمیل را نمی‌بیند؛ همه‌چیز رسیدگی شده.
+    // ناظر صف ایمیل را نمی‌بیند؛ موردی در انتظار نیست.
     mocks.useAuth.mockReturnValue({ user: { ...adminUser, role: 'moderator' }, isLoading: false, isError: false })
     mocks.useDashboard.mockReturnValue({
       isPending: false,
@@ -110,18 +104,18 @@ describe('DashboardPage', () => {
       data: { ...stats, attention: { adRequests: 0, listings: 0, contentReports: 0, failedEmails: 4, pendingNews: 0 } },
     })
     const second = render(<MemoryRouter><DashboardPage /></MemoryRouter>)
-    expect(screen.getByRole('heading', { name: 'همه‌چیز رسیدگی شده است' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'موردی در انتظار نیست' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /ایمیل ارسال‌نشده/ })).not.toBeInTheDocument()
     second.unmount()
 
     // نقش مالی هیچ صفی ندارد و API قدیمی attention ندارد.
     mocks.useAuth.mockReturnValue({ user: { ...adminUser, role: 'finance' }, isLoading: false, isError: false })
     const third = render(<MemoryRouter><DashboardPage /></MemoryRouter>)
-    expect(screen.queryByText('همه‌چیز رسیدگی شده است')).not.toBeInTheDocument()
+    expect(screen.queryByText('موردی در انتظار نیست')).not.toBeInTheDocument()
     third.unmount()
     mocks.useDashboard.mockReturnValue({ isPending: false, isError: false, data: { ...stats, attention: undefined } })
     render(<MemoryRouter><DashboardPage /></MemoryRouter>)
-    expect(screen.queryByText('منتظر رسیدگی شما')).not.toBeInTheDocument()
+    expect(screen.queryByText('منتظر رسیدگی')).not.toBeInTheDocument()
   })
 
   it('حالت بارگذاری و خطا را پوشش می‌دهد', () => {
@@ -160,7 +154,7 @@ describe('DashboardPage', () => {
       data: { ...stats, placements: [] },
     })
     render(<MemoryRouter><DashboardPage /></MemoryRouter>)
-    expect(screen.getByText('هنوز جایگاه تبلیغی تعریف نشده')).toBeInTheDocument()
+    expect(screen.getByText('جایگاه تبلیغی تعریف نشده است')).toBeInTheDocument()
   })
 })
 
@@ -209,7 +203,7 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ورود به پنل' }))
     const options = loginMutate.mock.calls[0][1] as { onSuccess: (data: unknown) => void }
     act(() => options.onSuccess({ requires2fa: true, challengeToken: 't' }))
-    expect(screen.getByText(/کد ۶ رقمی/)).toBeInTheDocument()
+    expect(screen.getByLabelText('کد تأیید دو مرحله‌ای*')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('کد تأیید دو مرحله‌ای*'), { target: { value: '12' } })
     fireEvent.click(screen.getByRole('button', { name: 'تأیید و ورود' }))
@@ -488,53 +482,14 @@ describe('AuditPage', () => {
 })
 
 describe('PlacementsPage', () => {
-  it('ردیف، ظرفیت و بازه را نشان می‌دهد', () => {
-    mocks.usePlacementCapacity.mockReturnValue({
-      isPending: false,
-      isError: false,
-      data: {
-        from: '2026-01-01',
-        to: '2026-01-03',
-        days: 3,
-        placements: [
-          {
-            code: 'news-top',
-            label: 'بالا',
-            maxItems: 2,
-            isActive: true,
-            peakBooked: 2,
-            fullDays: 1,
-            days: [
-              { date: '2026-01-01', booked: 2, full: true },
-              { date: '2026-01-02', booked: 1, full: false },
-              { date: '2026-01-03', booked: 0, full: false },
-            ],
-          },
-        ],
-      },
-    })
-    mocks.usePlacementCalendar.mockReturnValue({
-      isPending: false,
-      isError: false,
-      data: { from: '2026-01-01', to: '2026-01-03', days: 3, placements: [] },
-    })
+  it('جدول ساده جایگاه‌ها را نشان می‌دهد و دکمه خاموش/روشن و سقف را ذخیره می‌کند', () => {
+    const updateMutate = vi.fn()
+    mocks.useUpdatePlacement.mockReturnValue({ mutate: updateMutate, isPending: false, variables: undefined, error: null })
     render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
-    expect(screen.getByLabelText('برچسب جایگاه news-top')).toHaveValue('بالای صفحه')
-    expect(screen.getAllByText(/بازهٔ نمایش:/).length).toBeGreaterThan(0)
-    expect(screen.getByLabelText('ظرفیت بالا')).toBeInTheDocument()
-    expect(screen.getByText('۱ روز پر')).toBeInTheDocument()
-    // تاریخ‌های پیش‌فرض بک‌اند در خود فیلدها دیده می‌شوند، نه قالب خالی مرورگر.
-    expect(screen.getByLabelText('از تاریخ')).toHaveValue('2026-01-01')
-    expect(screen.getByLabelText('تا تاریخ')).toHaveValue('2026-01-03')
-    fireEvent.change(screen.getByLabelText('از تاریخ'), { target: { value: '2026-02-01' } })
-    expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({ from: '2026-02-01', to: '2026-01-03' })
-    fireEvent.change(screen.getByLabelText('تا تاریخ'), { target: { value: '2026-02-10' } })
-    expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({ from: '2026-02-01', to: '2026-02-10' })
-    fireEvent.click(screen.getByRole('button', { name: '۳۰ روز آینده' }))
-    expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({})
-    // اول تاریخ پایان را عوض کنیم: تاریخ شروع پیش‌فرض ثابت می‌شود.
-    fireEvent.change(screen.getByLabelText('تا تاریخ'), { target: { value: '2026-03-01' } })
-    expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({ from: '2026-01-01', to: '2026-03-01' })
+    expect(screen.getByText('بالای صفحه')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'بازگشت به بنرها' })).toHaveAttribute('href', '/ads')
+    fireEvent.click(screen.getByRole('button', { name: 'خاموش کردن' }))
+    expect(updateMutate).toHaveBeenCalledWith({ code: 'news-top', patch: { isActive: false } })
   })
 
   it('حالت بارگذاری، خطا و خالی جایگاه‌ها را پوشش می‌دهد', () => {
@@ -549,44 +504,13 @@ describe('PlacementsPage', () => {
       error: new Error('قطع'),
       data: undefined,
     })
-    render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
+    const err = render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
     expect(screen.getByRole('alert')).toHaveTextContent('قطع')
-  })
+    err.unmount()
 
-  it('نبود جایگاه، خطای ظرفیت و ذخیرهٔ در جریان را نشان می‌دهد', () => {
     mocks.usePlacements.mockReturnValue({ isPending: false, isError: false, data: [] })
-    mocks.useUpdatePlacement.mockReturnValue({
-      mutate: vi.fn(),
-      isPending: true,
-      variables: { code: 'news-top', patch: {} },
-      error: new Error('ذخیره نشد'),
-    })
-    mocks.usePlacementCapacity.mockReturnValue({
-      isPending: false,
-      isError: true,
-      error: new Error('ظرفیت'),
-      data: undefined,
-    })
     render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
     expect(screen.getByText('هنوز جایگاهی ثبت نشده')).toBeInTheDocument()
-    expect(screen.getAllByRole('alert').some((el) => el.textContent?.includes('ظرفیت'))).toBe(true)
-  })
-
-  it('در حال محاسبه ظرفیت و خطای تقویم را پوشش می‌دهد', () => {
-    mocks.usePlacementCapacity.mockReturnValue({ isPending: true, isError: false, data: undefined })
-    mocks.usePlacementCalendar.mockReturnValue({
-      isPending: false,
-      isError: true,
-      error: new Error('تقویم'),
-      data: undefined,
-    })
-    render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
-    expect(screen.getByText('در حال محاسبه ظرفیت…')).toBeInTheDocument()
-    expect(screen.getByText('تقویم')).toBeInTheDocument()
-    // تا دادهٔ ظرفیت نرسیده، تغییر یک تاریخ تاریخ دیگر را حدس نمی‌زند.
-    fireEvent.change(screen.getByLabelText('از تاریخ'), { target: { value: '2026-02-01' } })
-    fireEvent.change(screen.getByLabelText('تا تاریخ'), { target: { value: '2026-02-05' } })
-    expect(mocks.usePlacementCapacity).toHaveBeenLastCalledWith({ from: '2026-02-01', to: '2026-02-05' })
   })
 })
 
@@ -597,26 +521,23 @@ describe('باقی‌ماندهٔ تاریخچه و جایگاه‌ها', () => 
     fireEvent.click(screen.getByRole('button', { name: 'بعدی' }))
   })
 
-  it('ذخیرهٔ جایگاه را می‌فرستد و کد ناهمخوان را نشان می‌دهد', () => {
-    const placement = { code: 'news-top', label: 'بالا', maxItems: 2, isActive: true, peakBooked: 1, fullDays: 0, days: [] }
-    mocks.usePlacements.mockReturnValue({ isPending: false, isError: false, data: [{ code: 'news-top', label: 'بالا', maxItems: 2, isActive: true, basePrice: null, version: 1 }] })
-    mocks.usePlacementCapacity.mockReturnValue({ isPending: false, isError: false, data: { from: '2026-01-01', to: '2026-01-02', days: 2, placements: [placement, { ...placement, code: 'other', label: 'دیگر' }] } })
+  it('تغییر حداکثر هم‌زمان جایگاه را ذخیره می‌کند و خطای هم‌کد را نشان می‌دهد', () => {
     const updateMutate = vi.fn()
-    mocks.useUpdatePlacement.mockReturnValue({ mutate: updateMutate, isPending: true, variables: { code: 'other', patch: {} }, error: new Error('ذخیره') })
-    render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
-    fireEvent.change(screen.getAllByLabelText('برچسب جایگاه news-top')[0], { target: { value: 'برچسب نو' } })
-    expect(screen.getAllByLabelText('برچسب جایگاه news-top')[0]).toHaveValue('برچسب نو')
-    const saveBtn = screen.getAllByRole('button', { name: 'ذخیره' })[0]
-    expect(saveBtn).toBeEnabled()
-    fireEvent.click(saveBtn)
-    expect(updateMutate).toHaveBeenCalled()
-  })
-
-  it('خطای جایگاه هم‌کد را زیر ردیف نشان می‌دهد', () => {
-    mocks.usePlacements.mockReturnValue({ isPending: false, isError: false, data: [{ code: 'news-top', label: 'بالا', maxItems: 2, isActive: true, basePrice: null, version: 1 }] })
-    mocks.usePlacementCapacity.mockReturnValue({ isPending: false, isError: false, data: { from: '2026-01-01', to: '2026-01-02', days: 2, placements: [] } })
-    mocks.useUpdatePlacement.mockReturnValue({ mutate: vi.fn(), isPending: false, variables: { code: 'news-top', patch: {} }, error: new Error('خطای ردیف') })
+    mocks.usePlacements.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: [{ ...placement, code: 'news-top', label: 'بالا', maxItems: 2, isActive: true }],
+    })
+    mocks.useUpdatePlacement.mockReturnValue({
+      mutate: updateMutate,
+      isPending: false,
+      variables: { code: 'news-top', patch: {} },
+      error: new Error('خطای ردیف'),
+    })
     render(<MemoryRouter><PlacementsPage /></MemoryRouter>)
     expect(screen.getAllByText('خطای ردیف').length).toBeGreaterThan(0)
+    fireEvent.change(screen.getByLabelText('حداکثر تبلیغ هم‌زمان بالا'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
+    expect(updateMutate).toHaveBeenCalledWith({ code: 'news-top', patch: { maxItems: 4 } })
   })
 })

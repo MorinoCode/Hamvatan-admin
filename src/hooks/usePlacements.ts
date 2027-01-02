@@ -1,19 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  fetchPlacementCapacity,
-  fetchPlacements,
-  updatePlacement,
-  type PlacementPatch,
-} from '@/services/adminService'
-
-export interface CapacityParams {
-  from?: string
-  to?: string
-}
+import { fetchPlacements, updatePlacement, type PlacementPatch } from '@/services/adminService'
 
 export const placementKeys = {
   list: ['admin', 'placements'] as const,
-  capacity: (params: CapacityParams = {}) => ['admin', 'placements', 'capacity', params] as const,
 }
 
 export function usePlacements() {
@@ -21,14 +10,6 @@ export function usePlacements() {
     queryKey: placementKeys.list,
     queryFn: fetchPlacements,
     staleTime: 30 * 1000,
-  })
-}
-
-export function usePlacementCapacity(params: CapacityParams = {}) {
-  return useQuery({
-    queryKey: placementKeys.capacity(params),
-    queryFn: () => fetchPlacementCapacity(params),
-    staleTime: 60 * 1000,
   })
 }
 

@@ -3,7 +3,6 @@ import FormAlert from '@/components/FormAlert/FormAlert'
 import { JOB_FIELD_LABELS } from '@/lib/fieldLabels'
 import { buildJobPayload } from '@/lib/domainPayloads'
 import FormField from '@/components/FormField/FormField'
-import AdvancedSection from '@/components/AdvancedSection/AdvancedSection'
 import Modal from '@/components/Modal/Modal'
 import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
@@ -17,49 +16,20 @@ import type {
   JobSalaryPeriod,
   JobStatus,
 } from '@/types'
+import JobAdvancedFields from './JobAdvancedFields'
+import {
+  JOB_PERIOD_OPTIONS,
+  JOB_STATUS_OPTIONS,
+  JOB_TYPE_OPTIONS,
+  toLocalInput,
+  validateJobForm,
+} from './jobFormValidation'
 
 interface JobFormModalProps {
   open: boolean
   item: AdminJob | null
   options: AdminJobOptions
   onClose: () => void
-}
-
-const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const URL_PATTERN = /^https?:\/\/[^\s]+$/i
-const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-
-const STATUS_OPTIONS: Array<{ value: JobStatus; label: string }> = [
-  { value: 'draft', label: 'پیش‌نویس' },
-  { value: 'pending_review', label: 'در انتظار بازبینی' },
-  { value: 'active', label: 'منتشرشده' },
-  { value: 'paused', label: 'متوقف' },
-  { value: 'expired', label: 'منقضی' },
-  { value: 'rejected', label: 'ردشده' },
-]
-
-const TYPE_OPTIONS: Array<{ value: JobEmploymentType; label: string }> = [
-  { value: 'full-time', label: 'تمام‌وقت' },
-  { value: 'part-time', label: 'پاره‌وقت' },
-  { value: 'remote', label: 'دورکاری' },
-  { value: 'internship', label: 'کارآموزی' },
-  { value: 'temporary', label: 'موقت' },
-]
-
-const PERIOD_OPTIONS: Array<{ value: JobSalaryPeriod; label: string }> = [
-  { value: 'hour', label: 'در ساعت' },
-  { value: 'month', label: 'در ماه' },
-  { value: 'year', label: 'در سال' },
-  { value: 'total', label: 'کل مبلغ' },
-]
-
-/** تاریخ ISO → مقدار input datetime-local در وقت محلی. */
-function toLocalInput(value: string | null): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (part: number) => String(part).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 /**
@@ -96,10 +66,12 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
   const [salaryCurrency, setSalaryCurrency] = useState(item?.salaryCurrency ?? 'SEK')
   const [salaryPeriod, setSalaryPeriod] = useState<JobSalaryPeriod | ''>(item?.salaryPeriod ?? '')
   const [contactEmail, setContactEmail] = useState(item?.contactEmail ?? '')
+  const [contactPhone, setContactPhone] = useState(item?.contactPhone ?? '')
   const [applyUrl, setApplyUrl] = useState(item?.applyUrl ?? '')
   const [status, setStatus] = useState<JobStatus>(item?.status ?? 'draft')
   const [publishedAt, setPublishedAt] = useState(toLocalInput(item?.publishedAt ?? null))
   const [expiresAt, setExpiresAt] = useState(toLocalInput(item?.expiresAt ?? null))
+  const [sendPush, setSendPush] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
 
   // بخش «تنظیمات بیشتر» وقتی باز می‌شود که فیلدی داخلش خطا دارد یا آگهی ویرایشی
@@ -124,55 +96,27 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const nextErrors: FieldErrors = {}
-    const trimmedTitle = title.trim()
-    const trimmedSlug = slug.trim().toLowerCase()
-    const trimmedCompany = companyName.trim()
-    const trimmedDescription = description.trim()
-    const trimmedEmail = contactEmail.trim()
-    const trimmedApplyUrl = applyUrl.trim()
-    const trimmedCurrency = salaryCurrency.trim().toUpperCase()
-
-    if (trimmedTitle.length < 3) nextErrors.title = 'عنوان باید حداقل ۳ نویسه باشد'
-    if (trimmedTitle.length > 120) nextErrors.title = 'عنوان حداکثر ۱۲۰ نویسه است'
-    if (!categorySlug) nextErrors.categorySlug = 'دسته شغلی را انتخاب کنید'
-    if (trimmedSlug && (trimmedSlug.length > 120 || !SLUG_PATTERN.test(trimmedSlug))) {
-      nextErrors.slug = 'نشانی فقط با حروف لاتین کوچک، عدد و خط تیره مجاز است'
-    }
-    if (trimmedCompany.length < 2) nextErrors.companyName = 'نام کارفرما را وارد کنید'
-    if (trimmedDescription.length < 10) nextErrors.description = 'توضیحات باید حداقل ۱۰ نویسه باشد'
-    if (trimmedDescription.length > 20000) nextErrors.description = 'توضیحات حداکثر ۲۰۰۰۰ نویسه است'
-    if (!/^[A-Z]{3}$/.test(trimmedCurrency)) nextErrors.salaryCurrency = 'کد ارز باید سه حرف باشد'
-
-    const minValue = salaryMin.trim() === '' ? null : Number(salaryMin)
-    const maxValue = salaryMax.trim() === '' ? null : Number(salaryMax)
-    if (minValue !== null && (!Number.isFinite(minValue) || minValue < 0)) {
-      nextErrors.salaryMin = 'حداقل حقوق باید عددی نامنفی باشد'
-    }
-    if (maxValue !== null && (!Number.isFinite(maxValue) || maxValue < 0)) {
-      nextErrors.salaryMax = 'حداکثر حقوق باید عددی نامنفی باشد'
-    }
-    if (minValue !== null && maxValue !== null && minValue > maxValue) {
-      nextErrors.salaryMin = 'حداقل حقوق نباید بیشتر از حداکثر باشد'
-    }
-
-    if (trimmedEmail && !EMAIL_PATTERN.test(trimmedEmail)) {
-      nextErrors.contactEmail = 'ایمیل معتبر نیست'
-    }
-    if (trimmedApplyUrl && !URL_PATTERN.test(trimmedApplyUrl)) {
-      nextErrors.applyUrl = 'نشانی درخواست باید با http:// یا https:// شروع شود'
-    }
-    if (status !== 'draft' && !trimmedEmail && !trimmedApplyUrl) {
-      nextErrors.contactEmail = 'برای انتشار، ایمیل تماس یا نشانی درخواست را وارد کنید'
-    }
-    if (publishedAt && expiresAt && new Date(expiresAt) <= new Date(publishedAt)) {
-      nextErrors.expiresAt = 'تاریخ انقضا باید بعد از تاریخ انتشار باشد'
-    }
+    const nextErrors = validateJobForm({
+      title,
+      slug,
+      categorySlug,
+      companyName,
+      description,
+      salaryMin,
+      salaryMax,
+      salaryCurrency,
+      contactEmail,
+      contactPhone,
+      applyUrl,
+      status,
+      publishedAt,
+      expiresAt,
+    })
 
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
-    const payload = buildJobPayload({
+    const basePayload = buildJobPayload({
       title, 
       slug, 
       categorySlug, 
@@ -186,11 +130,15 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
       salaryCurrency, 
       salaryPeriod, 
       contactEmail, 
+      contactPhone,
       applyUrl, 
       status, 
       publishedAt, 
       expiresAt,
     })
+
+    const payload =
+      status === 'active' && sendPush ? { ...basePayload, sendPush: true } : basePayload
 
     const onSuccess = () => onClose()
     const onError = (mutationError: unknown) => {
@@ -227,7 +175,7 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
           <FormAlert
             fields={fieldErrors}
             fieldLabels={JOB_FIELD_LABELS}
-            shown={['title', 'slug', 'categorySlug', 'citySlug', 'employmentType', 'companyName', 'description', 'salaryMin', 'salaryMax', 'salaryPeriod', 'salaryCurrency', 'contactEmail', 'applyUrl', 'status', 'publishedAt', 'expiresAt']}
+            shown={['title', 'slug', 'categorySlug', 'citySlug', 'employmentType', 'companyName', 'description', 'salaryMin', 'salaryMax', 'salaryPeriod', 'salaryCurrency', 'contactEmail', 'contactPhone', 'applyUrl', 'status', 'publishedAt', 'expiresAt']}
           >
             {error?.message}
           </FormAlert>
@@ -286,7 +234,7 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
             setEmploymentType(event.target.value as JobEmploymentType)
             clearError('employmentType')
           }}
-          options={TYPE_OPTIONS}
+          options={JOB_TYPE_OPTIONS}
           error={fieldErrors.employmentType}
           required
         />
@@ -358,7 +306,7 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
             setSalaryPeriod(event.target.value as JobSalaryPeriod | '')
             clearError('salaryPeriod')
           }}
-          options={PERIOD_OPTIONS}
+          options={JOB_PERIOD_OPTIONS}
           placeholder="بدون دوره"
           error={fieldErrors.salaryPeriod}
         />
@@ -393,6 +341,21 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
         />
 
         <FormField
+          id="job-contact-phone"
+          label="شماره تماس"
+          value={contactPhone}
+          onChange={(event) => {
+            setContactPhone(event.target.value)
+            clearError('contactPhone')
+            clearError('contactEmail')
+          }}
+          error={fieldErrors.contactPhone}
+          dir="ltr"
+          maxLength={40}
+          placeholder="+46 70 000 00 00"
+        />
+
+        <FormField
           id="job-apply-url"
           label="نشانی درخواست"
           value={applyUrl}
@@ -415,69 +378,49 @@ function JobForm({ item, options, onClose }: Omit<JobFormModalProps, 'open'>) {
             clearError('status')
             clearError('contactEmail')
           }}
-          options={STATUS_OPTIONS}
+          options={JOB_STATUS_OPTIONS}
           error={fieldErrors.status}
           required
         />
 
-        <div className="form-grid--full">
-          <AdvancedSection defaultOpen={advancedOpen}>
-            <FormField
-              id="job-slug"
-              label="نشانی صفحه (به انگلیسی)"
-              value={slug}
-              onChange={(event) => {
-                setSlug(event.target.value.toLowerCase())
-                clearError('slug')
-              }}
-              error={fieldErrors.slug}
-              dir="ltr"
-              maxLength={120}
-              placeholder="auto-generated"
-              hint="اگر خالی بماند، از روی عنوان خودکار ساخته می‌شود؛ باید یکتا باشد."
-            />
+        {status === 'active' && (
+          <div className="form-grid--full">
+            <label className="checkbox-field" htmlFor="job-send-push">
+              <input
+                id="job-send-push"
+                type="checkbox"
+                checked={sendPush}
+                onChange={(event) => setSendPush(event.target.checked)}
+              />
+              <span>ارسال پوش نوتیفیکیشن برای مشترکان این دستهٔ کاری</span>
+            </label>
+          </div>
+        )}
 
-            <FormField
-              id="job-salary-currency"
-              label="ارز"
-              value={salaryCurrency}
-              onChange={(event) => {
-                setSalaryCurrency(event.target.value.toUpperCase())
-                clearError('salaryCurrency')
-              }}
-              error={fieldErrors.salaryCurrency}
-              dir="ltr"
-              maxLength={3}
-              hint="مثل SEK."
-            />
-
-            <FormField
-              id="job-published-at"
-              label="تاریخ انتشار"
-              type="datetime-local"
-              value={publishedAt}
-              onChange={(event) => {
-                setPublishedAt(event.target.value)
-                clearError('publishedAt')
-              }}
-              error={fieldErrors.publishedAt}
-              hint="خالی بماند و وضعیت «منتشرشده» باشد، همین لحظه ثبت می‌شود."
-            />
-
-            <FormField
-              id="job-expires-at"
-              label="تاریخ انقضا"
-              type="datetime-local"
-              value={expiresAt}
-              onChange={(event) => {
-                setExpiresAt(event.target.value)
-                clearError('expiresAt')
-              }}
-              error={fieldErrors.expiresAt}
-              hint="خالی بماند، آگهی بدون انقضا می‌ماند."
-            />
-          </AdvancedSection>
-        </div>
+        <JobAdvancedFields
+          defaultOpen={advancedOpen}
+          slug={slug}
+          salaryCurrency={salaryCurrency}
+          publishedAt={publishedAt}
+          expiresAt={expiresAt}
+          fieldErrors={fieldErrors}
+          onSlugChange={(value) => {
+            setSlug(value)
+            clearError('slug')
+          }}
+          onSalaryCurrencyChange={(value) => {
+            setSalaryCurrency(value)
+            clearError('salaryCurrency')
+          }}
+          onPublishedAtChange={(value) => {
+            setPublishedAt(value)
+            clearError('publishedAt')
+          }}
+          onExpiresAtChange={(value) => {
+            setExpiresAt(value)
+            clearError('expiresAt')
+          }}
+        />
 
         <div className="form-grid--full">
           <p className="field__hint">

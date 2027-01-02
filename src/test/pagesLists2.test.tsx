@@ -3,10 +3,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  useAdvertisers: vi.fn(),
-  useCampaigns: vi.fn(),
-  useDuplicateCampaign: vi.fn(),
-  useExtendCampaign: vi.fn(),
   useAdminBusinesses: vi.fn(),
   useBusinessOptions: vi.fn(),
   useSetBusinessPublished: vi.fn(),
@@ -17,12 +13,6 @@ const mocks = vi.hoisted(() => ({
   useDebouncedValue: vi.fn((value: unknown) => value),
 }))
 
-vi.mock('@/hooks/useAdvertisers', () => ({ useAdvertisers: mocks.useAdvertisers }))
-vi.mock('@/hooks/useCampaigns', () => ({
-  useCampaigns: mocks.useCampaigns,
-  useDuplicateCampaign: mocks.useDuplicateCampaign,
-  useExtendCampaign: mocks.useExtendCampaign,
-}))
 vi.mock('@/hooks/useAdminBusinesses', () => ({
   useAdminBusinesses: mocks.useAdminBusinesses,
   useBusinessOptions: mocks.useBusinessOptions,
@@ -35,14 +25,6 @@ vi.mock('@/hooks/useAdminClassifieds', () => ({
   useDeleteClassified: mocks.useDeleteClassified,
 }))
 vi.mock('@/hooks/useDebouncedValue', () => ({ useDebouncedValue: mocks.useDebouncedValue }))
-vi.mock('@/components/AdvertiserFormModal/AdvertiserFormModal', () => ({
-  default: ({ open, advertiser, onClose }: { open: boolean; advertiser: unknown; onClose: () => void }) =>
-    open ? <div>فرم آگهی‌دهنده {advertiser ? 'ویرایش' : 'ساخت'}<button onClick={onClose}>بستن فرم</button></div> : null,
-}))
-vi.mock('@/components/CampaignFormModal/CampaignFormModal', () => ({
-  default: ({ open, campaign, onClose }: { open: boolean; campaign: unknown; onClose: () => void }) =>
-    open ? <div>فرم کمپین {campaign ? 'ویرایش' : 'ساخت'}<button onClick={onClose}>بستن فرم</button></div> : null,
-}))
 vi.mock('@/components/BusinessFormModal/BusinessFormModal', () => ({
   default: ({ open, business, onClose }: { open: boolean; business: unknown; onClose: () => void }) =>
     open ? <div>فرم کسب‌وکار {business ? 'ویرایش' : 'ساخت'}<button onClick={onClose}>بستن فرم</button></div> : null,
@@ -52,42 +34,12 @@ vi.mock('@/components/ClassifiedFormModal/ClassifiedFormModal', () => ({
     open ? <div>فرم متفرقه {item ? 'ویرایش' : 'ساخت'}<button onClick={onClose}>بستن فرم</button></div> : null,
 }))
 
-import AdvertisersPage from '@/pages/AdvertisersPage/AdvertisersPage'
 import BusinessesPage from '@/pages/BusinessesPage/BusinessesPage'
 import ClassifiedsPage from '@/pages/ClassifiedsPage/ClassifiedsPage'
 
-const duplicateMutate = vi.fn()
-const extendMutate = vi.fn()
 const publishMutate = vi.fn()
 const deleteBusinessMutate = vi.fn()
 const deleteClassifiedMutate = vi.fn()
-
-const advertiser = {
-  id: 'adv1',
-  name: 'مشتری',
-  contactEmail: '',
-  websiteUrl: 'https://example.com',
-  campaignCount: 2,
-  creativeCount: 3,
-  createdAt: '2026-01-01T00:00:00Z',
-}
-
-const campaign = {
-  id: 'c1',
-  advertiserId: 'adv1',
-  advertiserName: 'مشتری',
-  name: 'کمپین',
-  status: 'active',
-  startsAt: '2026-01-01T00:00:00Z',
-  endsAt: '2026-02-01T00:00:00Z',
-  budgetTotal: null,
-  creativeCount: 3,
-  activeCreativeCount: 2,
-  version: 1,
-  endsInDays: 3,
-  createdAt: '2026-01-01T00:00:00Z',
-  updatedAt: '2026-01-01T00:00:00Z',
-}
 
 const business = {
   id: 'b1',
@@ -136,15 +88,9 @@ beforeEach(() => {
     if (mock !== mocks.useDebouncedValue) mock.mockReset()
   }
   mocks.useDebouncedValue.mockImplementation((value: unknown) => value)
-  duplicateMutate.mockReset()
-  extendMutate.mockReset()
   publishMutate.mockReset()
   deleteBusinessMutate.mockReset()
   deleteClassifiedMutate.mockReset()
-  mocks.useAdvertisers.mockReturnValue({ isPending: false, isError: false, data: { items: [], total: 0 } })
-  mocks.useCampaigns.mockReturnValue({ isPending: false, isError: false, data: { items: [], total: 0 } })
-  mocks.useDuplicateCampaign.mockReturnValue({ mutate: duplicateMutate, isPending: false })
-  mocks.useExtendCampaign.mockReturnValue({ mutate: extendMutate, isPending: false })
   mocks.useAdminBusinesses.mockReturnValue({ isPending: false, isError: false, data: { items: [], total: 0 } })
   mocks.useBusinessOptions.mockReturnValue({ isPending: false, isError: false, data: { categories: [{ slug: 'cat', name: 'دسته' }], cities: [] } })
   mocks.useSetBusinessPublished.mockReturnValue({ mutate: publishMutate, isPending: false, error: null })
@@ -152,72 +98,6 @@ beforeEach(() => {
   mocks.useAdminClassifieds.mockReturnValue({ isPending: false, isError: false, data: { items: [], total: 0 } })
   mocks.useClassifiedOptions.mockReturnValue({ isPending: false, isError: false, data: { categories: [{ slug: 'cat', label: 'دسته' }], cities: [] } })
   mocks.useDeleteClassified.mockReturnValue({ mutate: deleteClassifiedMutate, isPending: false, error: null })
-})
-
-describe('AdvertisersPage', () => {
-  const renderPage = () => render(<MemoryRouter><AdvertisersPage /></MemoryRouter>)
-
-  it('آگهی‌دهنده، کمپین و فرم‌ها را نشان می‌دهد', () => {
-    mocks.useAdvertisers.mockReturnValue({
-      isPending: false,
-      isError: false,
-      data: { items: [advertiser], total: 1 },
-    })
-    mocks.useCampaigns.mockReturnValue({
-      isPending: false,
-      isError: false,
-      data: { items: [campaign], total: 1 },
-    })
-    renderPage()
-    expect(screen.getAllByText('مشتری').length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByText('https://example.com')).toBeInTheDocument()
-    expect(screen.getAllByText('کمپین').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
-    fireEvent.click(screen.getAllByRole('button', { name: 'ویرایش' })[0])
-    expect(screen.getByText('فرم آگهی‌دهنده ویرایش')).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: 'ویرایش' })[1])
-    expect(screen.getByText('فرم کمپین ویرایش')).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: 'کپی' })[0])
-    expect(duplicateMutate).toHaveBeenCalledWith('c1')
-    fireEvent.click(screen.getAllByRole('button', { name: '+۳۰ روز' })[0])
-    expect(extendMutate).toHaveBeenCalledWith({ id: 'c1', days: 30, version: 1 })
-    fireEvent.click(screen.getAllByRole('button', { name: 'کمپین جدید' })[0])
-    expect(screen.getByText('فرم کمپین ساخت')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'آگهی‌دهنده جدید' }))
-    expect(screen.getByText('فرم آگهی‌دهنده ساخت')).toBeInTheDocument()
-  })
-
-  it('بارگذاری، خطا و خالی هر دو فهرست را پوشش می‌دهد', () => {
-    mocks.useAdvertisers.mockReturnValue({ isPending: true, isError: false, data: undefined })
-    mocks.useCampaigns.mockReturnValue({ isPending: false, isError: false, data: { items: [], total: 0 } })
-    const { unmount } = renderPage()
-    expect(screen.getByText('در حال دریافت آگهی‌دهندگان…')).toBeInTheDocument()
-    unmount()
-
-    mocks.useAdvertisers.mockReturnValue({ isPending: false, isError: true, error: new Error('آگهی‌دهنده'), data: undefined })
-    mocks.useCampaigns.mockReturnValue({ isPending: true, isError: false, data: undefined })
-    const second = renderPage()
-    expect(screen.getAllByText(/آگهی‌دهنده/).length).toBeGreaterThan(0)
-    expect(screen.getByText('در حال دریافت کمپین‌ها…')).toBeInTheDocument()
-    second.unmount()
-
-    mocks.useAdvertisers.mockReturnValue({ isPending: false, isError: false, data: { items: [], total: 0 } })
-    mocks.useCampaigns.mockReturnValue({ isPending: false, isError: true, error: new Error('کمپین'), data: undefined })
-    renderPage()
-    expect(screen.getAllByText(/کمپین/).length).toBeGreaterThan(0)
-    expect(screen.getByText('هنوز آگهی‌دهنده‌ای ثبت نشده')).toBeInTheDocument()
-  })
-
-  it('فیلتر آگهی‌دهنده و ساخت کمپین از ردیف را مدیریت می‌کند', () => {
-    mocks.useAdvertisers.mockReturnValue({ isPending: false, isError: false, data: { items: [advertiser], total: 1 } })
-    renderPage()
-    fireEvent.change(screen.getByLabelText('فیلتر آگهی‌دهنده'), { target: { value: 'adv1' } })
-    expect(mocks.useCampaigns).toHaveBeenLastCalledWith(expect.objectContaining({ advertiserId: 'adv1' }))
-    const campaignButtons = screen.getAllByRole('button', { name: 'کمپین جدید' })
-    expect(campaignButtons.length).toBe(3)
-    fireEvent.click(campaignButtons[1])
-    expect(screen.getByText('فرم کمپین ساخت')).toBeInTheDocument()
-  })
 })
 
 describe('BusinessesPage', () => {
@@ -382,19 +262,6 @@ describe('ClassifiedsPage', () => {
 })
 
 describe('بستن فرم‌ها و حذف صفحات تجاری', () => {
-  it('آگهی‌دهنده: خالی، ردیف، فرم و بستن', () => {
-    mocks.useAdvertisers.mockReturnValue({ isPending: false, isError: false, data: { items: [], total: 0 } })
-    const { unmount } = render(<MemoryRouter><AdvertisersPage /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('button', { name: 'افزودن آگهی‌دهنده' }))
-    fireEvent.click(screen.getByRole('button', { name: 'بستن فرم' }))
-    unmount()
-
-    mocks.useAdvertisers.mockReturnValue({ isPending: false, isError: false, data: { items: [advertiser], total: 1 } })
-    render(<MemoryRouter><AdvertisersPage /></MemoryRouter>)
-    fireEvent.click(screen.getAllByRole('button', { name: 'کمپین جدید' }).at(-1)!)
-    fireEvent.click(screen.getByRole('button', { name: 'بستن فرم' }))
-  })
-
   it('کسب‌وکار: فرم و حذف را می‌بندد', () => {
     mocks.useAdminBusinesses.mockReturnValue({ isPending: false, isError: false, data: { items: [business], total: 1 } })
     render(<MemoryRouter><BusinessesPage /></MemoryRouter>)
@@ -415,17 +282,6 @@ describe('بستن فرم‌ها و حذف صفحات تجاری', () => {
 })
 
 describe('شاخه‌های باقی‌ماندهٔ صفحات تجاری', () => {
-  it('ردیف کمپین با بودجه و بازکردن فرم برای آگهی‌دهنده را می‌پوشاند', () => {
-    mocks.useAdvertisers.mockReturnValue({ isPending: false, isError: false, data: { items: [advertiser], total: 1 } })
-    mocks.useCampaigns.mockReturnValue({ isPending: false, isError: false, data: { items: [{ ...campaign, budgetTotal: 1000 }], total: 1 } })
-    render(<MemoryRouter><AdvertisersPage /></MemoryRouter>)
-    expect(document.body.textContent).toMatch(/۱.۰۰۰/)
-    const campaignButtons = screen.getAllByRole('button', { name: 'کمپین جدید' })
-    expect(campaignButtons.length).toBe(3)
-    fireEvent.click(campaignButtons[1])
-    expect(screen.getByText('فرم کمپین ساخت')).toBeInTheDocument()
-  })
-
   it('حذف کسب‌وکار را با Escape می‌بندد', () => {
     mocks.useAdminBusinesses.mockReturnValue({ isPending: false, isError: false, data: { items: [business], total: 1 } })
     render(<MemoryRouter><BusinessesPage /></MemoryRouter>)
