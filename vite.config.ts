@@ -1,12 +1,12 @@
 import { realpathSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type ProxyOptions } from 'vite'
+import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
 
 const PROJECT_ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)))
 const SRC_DIR = realpathSync.native(fileURLToPath(new URL('./src', import.meta.url)))
 
-const API_PROXY_TARGET = process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000'
+const DEFAULT_API_PROXY_TARGET = 'http://127.0.0.1:3000'
 const DEV_HOST = process.env.VITE_HOST || '127.0.0.1'
 const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
@@ -45,7 +45,12 @@ function createApiProxy(target: string): ProxyOptions {
 
 // پنل مدیریت اپ مستقل با همان استک فرانت‌اند است و روی پورت جدا اجرا می‌شود.
 // درخواست‌های /api از همان مسیر پروکسی می‌شوند تا کوکی نشست same-origin بماند.
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const fileEnv = loadEnv(mode, PROJECT_ROOT, '')
+  const apiProxyTarget =
+    process.env.VITE_API_PROXY_TARGET || fileEnv.VITE_API_PROXY_TARGET || DEFAULT_API_PROXY_TARGET
+
+  return {
   root: PROJECT_ROOT,
   plugins: [react()],
   resolve: {
@@ -62,7 +67,7 @@ export default defineConfig({
       allow: [PROJECT_ROOT],
     },
     proxy: {
-      '/api': createApiProxy(API_PROXY_TARGET),
+      '/api': createApiProxy(apiProxyTarget),
     },
   },
   // پیش‌نمایش باندل ساخته‌شده هم مثل dev باید /api را به همان سرور پروکسی کند.
@@ -72,7 +77,7 @@ export default defineConfig({
     strictPort: true,
     headers: SECURITY_HEADERS,
     proxy: {
-      '/api': createApiProxy(API_PROXY_TARGET),
+      '/api': createApiProxy(apiProxyTarget),
     },
   },
   build: {
@@ -91,4 +96,5 @@ export default defineConfig({
       },
     },
   },
+  }
 })
