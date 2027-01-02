@@ -34,19 +34,21 @@ describe('canOpenRoute', () => {
     expect(canOpenRoute('admin', '/each-unknown/route')).toBe(true)
   })
 
-  it('نقش مالی فقط داشبورد و گزارش را می‌بیند', () => {
+  it('نقش مالی فقط داشبورد، گزارش و امنیت حساب را می‌بیند', () => {
     expect(canOpenRoute('finance', '/')).toBe(true)
     expect(canOpenRoute('finance', '/reports')).toBe(true)
+    expect(canOpenRoute('finance', '/security')).toBe(true)
     expect(canOpenRoute('finance', '/reports/2026')).toBe(false)
     expect(canOpenRoute('finance', '/news')).toBe(false)
     expect(canOpenRoute('finance', '/team')).toBe(false)
   })
 
-  it('ناظر مسیرهای فقط‌مدیر را نمی‌بیند و بقیه را می‌بیند', () => {
+  it('ناظر مسیرهای فقط‌مدیر را نمی‌بیند و صف بازبینی و امنیت حساب را می‌بیند', () => {
     for (const route of ADMIN_ONLY_ROUTES) expect(canOpenRoute('moderator', route)).toBe(false)
     expect(canOpenRoute('moderator', '/ad-requests')).toBe(true)
     expect(canOpenRoute('moderator', '/listings')).toBe(true)
     expect(canOpenRoute('moderator', '/content-reports')).toBe(true)
+    expect(canOpenRoute('moderator', '/security')).toBe(true)
     expect(canOpenRoute('moderator', '/')).toBe(true)
   })
 

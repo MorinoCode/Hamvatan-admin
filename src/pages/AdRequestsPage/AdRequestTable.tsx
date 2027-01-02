@@ -36,6 +36,8 @@ export default function AdRequestTable({
           <tr role="row">
             <th>
               <input
+                id="ad-requests-select-all"
+                name="selectAll"
                 type="checkbox"
                 aria-label="انتخاب همه موارد باز"
                 checked={allOpenSelected}

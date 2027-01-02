@@ -13,16 +13,15 @@ export function isStaffRole(
   return role === 'admin' || role === 'moderator' || role === 'finance'
 }
 
-/** نقش مالی فقط داشبورد و گزارش را می‌بیند؛ نه صف بازبینی و نه تنظیمات. */
-const FINANCE_ROUTES = ['/', '/reports']
+/** نقش مالی فقط داشبورد، گزارش و امنیت حساب شخصی را می‌بیند؛ نه صف بازبینی و نه تنظیمات. */
+const FINANCE_ROUTES = ['/', '/reports', '/security']
 
-/** ناظر فقط داشبورد و صف‌های بازبینی را می‌بیند. */
-const MODERATOR_ROUTES = ['/', '/ad-requests', '/listings', '/content-reports']
+/** ناظر فقط داشبورد، صف‌های بازبینی و امنیت حساب شخصی را می‌بیند. */
+const MODERATOR_ROUTES = ['/', '/ad-requests', '/listings', '/content-reports', '/security']
 
 /** مسیرهایی که فقط admin می‌تواند باز کند؛ بقیه پنل برای هر دو نقش کارکنان است. */
 export const ADMIN_ONLY_ROUTES = [
   '/ads',
-  '/advertisers',
   '/businesses',
   '/news',
   '/jobs',

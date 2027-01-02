@@ -3,7 +3,6 @@ import FormAlert from '@/components/FormAlert/FormAlert'
 import { CLASSIFIED_FIELD_LABELS } from '@/lib/fieldLabels'
 import { buildClassifiedPayload } from '@/lib/domainPayloads'
 import FormField from '@/components/FormField/FormField'
-import AdvancedSection from '@/components/AdvancedSection/AdvancedSection'
 import Modal from '@/components/Modal/Modal'
 import SelectField from '@/components/SelectField/SelectField'
 import TextareaField from '@/components/TextareaField/TextareaField'
@@ -16,40 +15,19 @@ import type {
   ClassifiedStatus,
   FieldErrors,
 } from '@/types'
+import ClassifiedAdvancedFields from './ClassifiedAdvancedFields'
+import {
+  CLASSIFIED_PRICE_TYPE_OPTIONS,
+  CLASSIFIED_STATUS_OPTIONS,
+  toLocalInput,
+  validateClassifiedForm,
+} from './classifiedFormValidation'
 
 interface ClassifiedFormModalProps {
   open: boolean
   item: AdminClassified | null
   options: AdminClassifiedOptions
   onClose: () => void
-}
-
-const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-
-const STATUS_OPTIONS: Array<{ value: ClassifiedStatus; label: string }> = [
-  { value: 'draft', label: 'پیش‌نویس' },
-  { value: 'pending_review', label: 'در انتظار بازبینی' },
-  { value: 'active', label: 'منتشرشده' },
-  { value: 'paused', label: 'متوقف' },
-  { value: 'expired', label: 'منقضی' },
-  { value: 'rejected', label: 'ردشده' },
-]
-
-const PRICE_TYPE_OPTIONS: Array<{ value: ClassifiedPriceType; label: string }> = [
-  { value: 'fixed', label: 'قیمت ثابت' },
-  { value: 'negotiable', label: 'توافقی' },
-  { value: 'free', label: 'رایگان' },
-  { value: 'per_month', label: 'ماهانه' },
-]
-
-/** تاریخ ISO → مقدار input datetime-local در وقت محلی. */
-function toLocalInput(value: string | null): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (part: number) => String(part).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 /**
@@ -83,6 +61,7 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
   const [status, setStatus] = useState<ClassifiedStatus>(item?.status ?? 'draft')
   const [publishedAt, setPublishedAt] = useState(toLocalInput(item?.publishedAt ?? null))
   const [expiresAt, setExpiresAt] = useState(toLocalInput(item?.expiresAt ?? null))
+  const [sendPush, setSendPush] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
 
   // بخش «تنظیمات بیشتر» وقتی باز می‌شود که فیلدی داخلش خطا دارد یا آگهی ویرایشی
@@ -107,46 +86,25 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const nextErrors: FieldErrors = {}
-    const trimmedTitle = title.trim()
-    const trimmedSlug = slug.trim().toLowerCase()
-    const trimmedDescription = description.trim()
-    const trimmedCurrency = currency.trim().toUpperCase()
-    const trimmedEmail = contactEmail.trim()
-    const trimmedPhone = contactPhone.trim()
-
-    if (trimmedTitle.length < 3) nextErrors.title = 'عنوان باید حداقل ۳ نویسه باشد'
-    if (trimmedTitle.length > 120) nextErrors.title = 'عنوان حداکثر ۱۲۰ نویسه است'
-    if (!categorySlug) nextErrors.categorySlug = 'دسته آگهی را انتخاب کنید'
-    if (trimmedSlug && (trimmedSlug.length > 120 || !SLUG_PATTERN.test(trimmedSlug))) {
-      nextErrors.slug = 'نشانی فقط با حروف لاتین کوچک، عدد و خط تیره مجاز است'
-    }
-    if (trimmedDescription.length < 10) nextErrors.description = 'توضیحات باید حداقل ۱۰ نویسه باشد'
-    if (trimmedDescription.length > 20000) nextErrors.description = 'توضیحات حداکثر ۲۰۰۰۰ نویسه است'
-    if (!/^[A-Z]{3}$/.test(trimmedCurrency)) nextErrors.currency = 'کد ارز باید سه حرف باشد'
-
-    const amountValue = priceAmount.trim() === '' ? null : Number(priceAmount)
-    if (amountValue !== null && (!Number.isFinite(amountValue) || amountValue < 0)) {
-      nextErrors.priceAmount = 'مبلغ باید عددی نامنفی باشد'
-    }
-    if ((priceType === 'fixed' || priceType === 'per_month') && amountValue === null) {
-      nextErrors.priceAmount = 'برای این نوع قیمت، مبلغ را وارد کنید'
-    }
-
-    if (trimmedEmail && !EMAIL_PATTERN.test(trimmedEmail)) {
-      nextErrors.contactEmail = 'ایمیل معتبر نیست'
-    }
-    if (status !== 'draft' && !trimmedEmail && !trimmedPhone) {
-      nextErrors.contactEmail = 'برای انتشار، ایمیل یا شماره تماس را وارد کنید'
-    }
-    if (publishedAt && expiresAt && new Date(expiresAt) <= new Date(publishedAt)) {
-      nextErrors.expiresAt = 'تاریخ انقضا باید بعد از تاریخ انتشار باشد'
-    }
+    const nextErrors = validateClassifiedForm({
+      title,
+      slug,
+      categorySlug,
+      description,
+      priceType,
+      priceAmount,
+      currency,
+      contactEmail,
+      contactPhone,
+      status,
+      publishedAt,
+      expiresAt,
+    })
 
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
-    const payload = buildClassifiedPayload({
+    const basePayload = buildClassifiedPayload({
       title, 
       slug, 
       categorySlug, 
@@ -162,6 +120,9 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
       publishedAt, 
       expiresAt,
     })
+
+    const payload =
+      status === 'active' && sendPush ? { ...basePayload, sendPush: true } : basePayload
 
     const onSuccess = () => onClose()
     const onError = (mutationError: unknown) => {
@@ -275,7 +236,7 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
             clearError('priceType')
             clearError('priceAmount')
           }}
-          options={PRICE_TYPE_OPTIONS}
+          options={CLASSIFIED_PRICE_TYPE_OPTIONS}
           error={fieldErrors.priceType}
           required
         />
@@ -360,55 +321,44 @@ function ClassifiedForm({ item, options, onClose }: Omit<ClassifiedFormModalProp
             clearError('status')
             clearError('contactEmail')
           }}
-          options={STATUS_OPTIONS}
+          options={CLASSIFIED_STATUS_OPTIONS}
           error={fieldErrors.status}
           required
         />
 
-        <div className="form-grid--full">
-          <AdvancedSection defaultOpen={advancedOpen}>
-            <FormField
-              id="classified-slug"
-              label="نشانی صفحه (به انگلیسی)"
-              value={slug}
-              onChange={(event) => {
-                setSlug(event.target.value.toLowerCase())
-                clearError('slug')
-              }}
-              error={fieldErrors.slug}
-              dir="ltr"
-              maxLength={120}
-              placeholder="auto-generated"
-              hint="اگر خالی بماند، از روی عنوان خودکار ساخته می‌شود؛ باید یکتا باشد."
-            />
+        {status === 'active' && (
+          <div className="form-grid--full">
+            <label className="checkbox-field" htmlFor="classified-send-push">
+              <input
+                id="classified-send-push"
+                type="checkbox"
+                checked={sendPush}
+                onChange={(event) => setSendPush(event.target.checked)}
+              />
+              <span>ارسال پوش نوتیفیکیشن برای مشترکان این دستهٔ نیازمندی</span>
+            </label>
+          </div>
+        )}
 
-            <FormField
-              id="classified-published-at"
-              label="تاریخ انتشار"
-              type="datetime-local"
-              value={publishedAt}
-              onChange={(event) => {
-                setPublishedAt(event.target.value)
-                clearError('publishedAt')
-              }}
-              error={fieldErrors.publishedAt}
-              hint="خالی بماند و وضعیت «منتشرشده» باشد، همین لحظه ثبت می‌شود."
-            />
-
-            <FormField
-              id="classified-expires-at"
-              label="تاریخ انقضا"
-              type="datetime-local"
-              value={expiresAt}
-              onChange={(event) => {
-                setExpiresAt(event.target.value)
-                clearError('expiresAt')
-              }}
-              error={fieldErrors.expiresAt}
-              hint="خالی بماند، آگهی بدون انقضا می‌ماند."
-            />
-          </AdvancedSection>
-        </div>
+        <ClassifiedAdvancedFields
+          defaultOpen={advancedOpen}
+          slug={slug}
+          publishedAt={publishedAt}
+          expiresAt={expiresAt}
+          fieldErrors={fieldErrors}
+          onSlugChange={(value) => {
+            setSlug(value)
+            clearError('slug')
+          }}
+          onPublishedAtChange={(value) => {
+            setPublishedAt(value)
+            clearError('publishedAt')
+          }}
+          onExpiresAtChange={(value) => {
+            setExpiresAt(value)
+            clearError('expiresAt')
+          }}
+        />
 
         <div className="form-grid--full">
           <p className="field__hint">

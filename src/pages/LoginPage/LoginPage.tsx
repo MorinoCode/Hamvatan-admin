@@ -80,27 +80,17 @@ export default function LoginPage() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-card__brand">
-          <span className="login-card__logo" aria-hidden="true">
-            T
-          </span>
-          <div>
-            <strong>{env.appName}</strong>
-            <span>پنل مدیریت</span>
-          </div>
+          <strong>{env.appName}</strong>
+          <span>پنل مدیریت</span>
         </div>
 
         <div className="login-card__intro">
-          <h1>ورود مدیران</h1>
-          <p>برای مدیریت تبلیغات و جایگاه‌های سایت وارد شوید.</p>
+          <h1>ورود به پنل مدیریت</h1>
         </div>
 
         {challengeToken ? (
           <form className="login-card__form" onSubmit={handleVerify} noValidate>
             <FormAlert>{verify.error?.message}</FormAlert>
-            <p className="muted">
-              رمز عبور درست بود. کد ۶ رقمی برنامه احراز هویت را وارد کنید یا یکی از کدهای بازیابی
-              یک‌بارمصرف را بزنید.
-            </p>
             <FormField
               id="admin-2fa-code"
               label="کد تأیید دو مرحله‌ای"
@@ -160,11 +150,6 @@ export default function LoginPage() {
           </button>
         </form>
         )}
-
-        <p className="login-card__note">
-          ورود فقط برای حساب‌هایی با نقش «مدیر» مجاز است. نشست همان نشست امن سایت است
-          (کوکی HttpOnly) و هیچ توکنی در مرورگر ذخیره نمی‌شود.
-        </p>
       </div>
     </div>
   )

@@ -149,7 +149,6 @@ export default function PushPage() {
     <div className="stack">
       <PageHeader
         title="پوش نوتیفیکیشن"
-        description="آمار مشترکان موبایل (iOS/Android) و مرورگر، وضعیت پیکربندی و تاریخچهٔ ارسال‌های فوری."
         action={
           <button
             type="button"

@@ -35,7 +35,12 @@ export default function RejectModal({ item: rejecting, onClose, onResolved }: Re
             className="btn btn--danger"
             onClick={() =>
               rejectRequest.mutate(
-                { id: rejecting.id, note: note || null, reason: reason || undefined },
+                {
+                  id: rejecting.id,
+                  note: note || null,
+                  reason: reason || undefined,
+                  version: rejecting.version,
+                },
                 {
                   onSuccess: () => {
                     onResolved(rejecting.id, `درخواست «${rejecting.advertiserName}» رد شد.`)

@@ -9,7 +9,7 @@ export const AD_TYPE = {
 
 export const AD_TYPE_LABELS: Record<AdType, string> = {
   banner: 'بنر تصویری',
-  'sponsored-card': 'کارت هم‌شکل محتوا',
+  'sponsored-card': 'کارت تبلیغاتی',
   'text-link': 'لینک متنی',
 }
 
@@ -96,27 +96,27 @@ export const CAMPAIGN_STATUS_OPTIONS = (
  * از دیتابیس می‌آید و این نقشه فقط برای جایگاه‌های شناخته‌شده است.
  */
 export const AD_PLACEMENT_FORMATS: Record<string, AdType[]> = {
-  'home-hero': [AD_TYPE.BANNER],
-  'news-top': [AD_TYPE.BANNER],
-  'news-bottom': [AD_TYPE.BANNER],
-  'article-top': [AD_TYPE.BANNER],
-  // پایان خبر تنها جایگاه بومی کارت هم‌شکل محتواست (migration 044).
+  'home-hero': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'news-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'news-bottom': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'article-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
   'article-bottom': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
-  'jobs-top': [AD_TYPE.BANNER],
-  'jobs-bottom': [AD_TYPE.BANNER],
-  'job-top': [AD_TYPE.BANNER],
-  'classifieds-top': [AD_TYPE.BANNER],
-  'classifieds-bottom': [AD_TYPE.BANNER],
-  // کارت میان فهرست فقط کارت هم‌شکل محتوا می‌پذیرد (migration 045).
-  'news-infeed': [AD_TYPE.SPONSORED_CARD],
-  'classifieds-infeed': [AD_TYPE.SPONSORED_CARD],
-  'classified-top': [AD_TYPE.BANNER],
-  'businesses-top': [AD_TYPE.BANNER],
-  'businesses-bottom': [AD_TYPE.BANNER],
-  'business-top': [AD_TYPE.BANNER],
-  'advertise-top': [AD_TYPE.BANNER],
-  'status-top': [AD_TYPE.BANNER],
-  'listing-status-top': [AD_TYPE.BANNER],
+  'jobs-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'jobs-bottom': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'job-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'job-bottom': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'classifieds-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'classifieds-bottom': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'news-infeed': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'classifieds-infeed': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'classified-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'classified-bottom': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'businesses-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'businesses-bottom': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'business-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'advertise-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'status-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
+  'listing-status-top': [AD_TYPE.BANNER, AD_TYPE.SPONSORED_CARD, AD_TYPE.TEXT_LINK],
 }
 
 /**
@@ -133,11 +133,13 @@ export const AD_PLACEMENT_PAGES: Record<string, string> = {
   'jobs-top': 'بالای صفحهٔ مشاغل',
   'jobs-bottom': 'پایین صفحهٔ مشاغل',
   'job-top': 'بالای صفحهٔ آگهی کاری',
+  'job-bottom': 'پایین صفحهٔ آگهی کاری',
   'classifieds-top': 'بالای صفحهٔ آگهی‌ها',
   'classifieds-bottom': 'پایین صفحهٔ آگهی‌ها',
-  'news-infeed': 'بین کارت‌های صفحهٔ اخبار (بعد از کارت ۵)',
-  'classifieds-infeed': 'بین کارت‌های صفحهٔ آگهی‌ها (بعد از کارت ۵)',
+  'news-infeed': 'بین کارت‌های صفحهٔ اخبار',
+  'classifieds-infeed': 'بین کارت‌های صفحهٔ آگهی‌ها',
   'classified-top': 'بالای صفحهٔ آگهی متفرقه',
+  'classified-bottom': 'پایین صفحهٔ آگهی متفرقه',
   'businesses-top': 'بالای صفحهٔ کسب‌وکارها',
   'businesses-bottom': 'پایین صفحهٔ کسب‌وکارها',
   'business-top': 'بالای پروفایل کسب‌وکار',
@@ -161,4 +163,81 @@ export function placementFormatsLabel(code: string): string {
   const formats = AD_PLACEMENT_FORMATS[code]
   if (!formats) return 'بدون محدودیت قالب'
   return formats.map((type) => AD_TYPE_LABELS[type]).join('، ')
+}
+
+export interface PlacementPageGroupDef {
+  id: string
+  label: string
+  codes: readonly string[]
+}
+
+/**
+ * دسته‌بندی و ترتیب نمایش جایگاه‌ها بر اساس صفحهٔ سایت؛ جایگاه‌های هر صفحه
+ * دقیقاً کنار هم و از بالا به پایین صفحه مرتب می‌شوند.
+ */
+export const AD_PLACEMENT_PAGE_GROUPS: readonly PlacementPageGroupDef[] = [
+  { id: 'home', label: 'صفحهٔ اصلی', codes: ['home-hero'] },
+  {
+    id: 'news',
+    label: 'صفحهٔ اخبار',
+    codes: ['news-top', 'news-infeed', 'news-bottom', 'article-top', 'article-bottom'],
+  },
+  { id: 'jobs', label: 'صفحهٔ کاریابی', codes: ['jobs-top', 'jobs-bottom', 'job-top', 'job-bottom'] },
+  {
+    id: 'classifieds',
+    label: 'صفحهٔ آگهی‌های متفرقه',
+    codes: ['classifieds-top', 'classifieds-infeed', 'classifieds-bottom', 'classified-top', 'classified-bottom'],
+  },
+  {
+    id: 'businesses',
+    label: 'صفحهٔ کسب‌وکارها',
+    codes: ['businesses-top', 'businesses-bottom', 'business-top'],
+  },
+  {
+    id: 'other',
+    label: 'سایر صفحات',
+    codes: ['advertise-top', 'status-top', 'listing-status-top'],
+  },
+]
+
+const PLACEMENT_ORDER_MAP = new Map<string, number>(
+  AD_PLACEMENT_PAGE_GROUPS.flatMap((group) => group.codes).map((code, index) => [code, index]),
+)
+
+export function sortPlacementsByPage<T extends { code: string }>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => {
+    const orderA = PLACEMENT_ORDER_MAP.get(a.code) ?? Number.MAX_SAFE_INTEGER
+    const orderB = PLACEMENT_ORDER_MAP.get(b.code) ?? Number.MAX_SAFE_INTEGER
+    if (orderA !== orderB) return orderA - orderB
+    return a.code.localeCompare(b.code)
+  })
+}
+
+export function groupPlacementsByPage<T extends { code: string }>(
+  items: readonly T[],
+): Array<{ id: string; label: string; items: T[] }> {
+  const byCode = new Map(items.map((item) => [item.code, item]))
+  const used = new Set<string>()
+  const groups: Array<{ id: string; label: string; items: T[] }> = []
+
+  for (const def of AD_PLACEMENT_PAGE_GROUPS) {
+    const matched: T[] = []
+    for (const code of def.codes) {
+      const item = byCode.get(code)
+      if (item) {
+        matched.push(item)
+        used.add(code)
+      }
+    }
+    if (matched.length) groups.push({ id: def.id, label: def.label, items: matched })
+  }
+
+  const extras = items.filter((item) => !used.has(item.code))
+  if (extras.length) {
+    const otherGroup = groups.find((group) => group.id === 'other')
+    if (otherGroup) otherGroup.items.push(...extras)
+    else groups.push({ id: 'other', label: 'سایر صفحات', items: extras })
+  }
+
+  return groups
 }

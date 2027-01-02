@@ -14,9 +14,11 @@ import {
   CAMPAIGN_STATUS_LABELS,
   CAMPAIGN_STATUS_OPTIONS,
   CAMPAIGN_STATUS_TONE,
+  groupPlacementsByPage,
   placementAccepts,
   placementFormatsLabel,
   placementPagesLabel,
+  sortPlacementsByPage,
 } from '@/constants/ads'
 
 describe('constants/ads', () => {
@@ -64,18 +66,43 @@ describe('constants/ads', () => {
     expect(placementPagesLabel('unknown-placement')).toBe('نامشخص (جایگاه تازه)')
   })
 
-  it('placementAccepts قالب مجاز و غیرمجاز را تشخیص می‌دهد', () => {
-    expect(placementAccepts('news-top', AD_TYPE.BANNER)).toBe(true)
-    expect(placementAccepts('news-top', AD_TYPE.TEXT_LINK)).toBe(false)
-    expect(placementAccepts('article-bottom', AD_TYPE.TEXT_LINK)).toBe(true)
-    // کارت هم‌شکل محتوا فقط در پایان خبر جایگاه فعال دارد.
-    expect(placementAccepts('article-bottom', AD_TYPE.SPONSORED_CARD)).toBe(true)
-    expect(placementAccepts('classifieds-bottom', AD_TYPE.SPONSORED_CARD)).toBe(false)
+  it('همه جایگاه‌ها هر سه قالب تبلیغ را می‌پذیرند', () => {
+    for (const code of Object.keys(AD_PLACEMENT_FORMATS)) {
+      expect(placementAccepts(code, AD_TYPE.BANNER)).toBe(true)
+      expect(placementAccepts(code, AD_TYPE.SPONSORED_CARD)).toBe(true)
+      expect(placementAccepts(code, AD_TYPE.TEXT_LINK)).toBe(true)
+    }
   })
 
   it('برچسب قالب‌ها و صفحهٔ هر جایگاه شناخته‌شده را می‌دهد', () => {
-    expect(placementFormatsLabel('article-bottom')).toBe('بنر تصویری، کارت هم‌شکل محتوا، لینک متنی')
+    expect(placementFormatsLabel('article-bottom')).toBe('بنر تصویری، کارت تبلیغاتی، لینک متنی')
     expect(placementPagesLabel('news-top')).toBe('بالای صفحهٔ اخبار')
+  })
+
+  it('جایگاه‌ها را بر اساس صفحه مرتب و دسته‌بندی می‌کند', () => {
+    const raw = [
+      { code: 'jobs-bottom' },
+      { code: 'news-bottom' },
+      { code: 'home-hero' },
+      { code: 'jobs-top' },
+      { code: 'news-top' },
+      { code: 'custom-slot' },
+    ]
+    expect(sortPlacementsByPage(raw).map((item) => item.code)).toEqual([
+      'home-hero',
+      'news-top',
+      'news-bottom',
+      'jobs-top',
+      'jobs-bottom',
+      'custom-slot',
+    ])
+    const grouped = groupPlacementsByPage(raw)
+    expect(grouped.map((g) => ({ label: g.label, codes: g.items.map((i) => i.code) }))).toEqual([
+      { label: 'صفحهٔ اصلی', codes: ['home-hero'] },
+      { label: 'صفحهٔ اخبار', codes: ['news-top', 'news-bottom'] },
+      { label: 'صفحهٔ کاریابی', codes: ['jobs-top', 'jobs-bottom'] },
+      { label: 'سایر صفحات', codes: ['custom-slot'] },
+    ])
   })
 
   it('هر جایگاه شناخته‌شده هم فرمت دارد و هم صفحه', () => {

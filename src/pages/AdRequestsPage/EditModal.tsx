@@ -128,11 +128,12 @@ export default function EditModal({ item: editing, onClose }: EditModalProps) {
             hint="حداقل یکی از ایمیل یا تلفن لازم است."
           />
           <div className="form-grid--full">
-            <FormField
+            <TextareaField
               id="edit-message"
               label="پیام درخواست‌دهنده"
               value={content.message}
               onChange={(event) => setContent({ ...content, message: event.target.value })}
+              rows={2}
             />
           </div>
           <SelectField
@@ -141,6 +142,7 @@ export default function EditModal({ item: editing, onClose }: EditModalProps) {
             value={content.placementCode}
             onChange={(event) => setContent({ ...content, placementCode: event.target.value })}
             options={(placements.data ?? []).map((item) => ({ value: item.code, label: item.label }))}
+            placeholder="انتخاب جایگاه…"
           />
           <SelectField
             id="edit-type"

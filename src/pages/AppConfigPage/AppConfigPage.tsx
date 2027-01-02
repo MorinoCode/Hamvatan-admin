@@ -6,6 +6,7 @@ import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
 import PageHeader from '@/components/PageHeader/PageHeader'
 import PageLoader from '@/components/PageLoader/PageLoader'
+import StepUpPrompt from '@/components/StepUpPrompt/StepUpPrompt'
 import TextareaField from '@/components/TextareaField/TextareaField'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import type { ApiError } from '@/services/apiClient'
@@ -47,6 +48,7 @@ function PlatformConfigCard({ record }: { record: AppConfigRecord }) {
   const [draft, setDraft] = useState<DraftState>(() => toDraft(record))
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [needsStepUp, setNeedsStepUp] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const mutation = useMutation({
@@ -60,6 +62,7 @@ function PlatformConfigCard({ record }: { record: AppConfigRecord }) {
         maintenanceMessage: draft.maintenanceMessage.trim() || null,
       }),
     onSuccess: (updated) => {
+      setNeedsStepUp(false)
       setErrorMsg(null)
       setFieldErrors({})
       setDraft(toDraft(updated))
@@ -69,6 +72,13 @@ function PlatformConfigCard({ record }: { record: AppConfigRecord }) {
       )
     },
     onError: (err: ApiError) => {
+      if (err?.code === 'step_up_required') {
+        setNeedsStepUp(true)
+        setErrorMsg(null)
+        setFieldErrors({})
+        return
+      }
+      setNeedsStepUp(false)
       setErrorMsg(err.message || 'ذخیرهٔ تنظیمات ناموفق بود')
       setFieldErrors(err.fields ?? {})
     },
@@ -76,13 +86,14 @@ function PlatformConfigCard({ record }: { record: AppConfigRecord }) {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
+    setNeedsStepUp(false)
     setErrorMsg(null)
     setFieldErrors({})
     mutation.mutate()
   }
 
   return (
-    <form className="app-config-card" onSubmit={handleSubmit} noValidate>
+    <div className="app-config-card">
       <div className="app-config-card__head">
         <div>
           <h2 className="app-config-card__title">{PLATFORM_LABELS[record.platform]}</h2>
@@ -97,10 +108,21 @@ function PlatformConfigCard({ record }: { record: AppConfigRecord }) {
         </Badge>
       </div>
 
-      {errorMsg && <FormAlert>{errorMsg}</FormAlert>}
+      {needsStepUp && (
+        <StepUpPrompt
+          description="تغییر تنظیمات Force Update یا حالت نگهداری اپلیکیشن روی همهٔ کاربران موبایل اثر می‌گذارد؛ لطفاً هویت خود را دوباره تأیید کنید."
+          onVerified={() => {
+            setNeedsStepUp(false)
+            mutation.mutate()
+          }}
+        />
+      )}
+      {!needsStepUp && errorMsg && <FormAlert>{errorMsg}</FormAlert>}
       {savedAt && !errorMsg && (
         <FormAlert tone="success">تنظیمات {record.platform.toUpperCase()} ذخیره و فوراً اعمال شد.</FormAlert>
       )}
+
+      <form onSubmit={handleSubmit} noValidate>
 
       <div className="app-config-card__row">
         <FormField
@@ -176,7 +198,8 @@ function PlatformConfigCard({ record }: { record: AppConfigRecord }) {
           {mutation.isPending ? 'در حال ذخیره…' : `ذخیرهٔ تنظیمات ${record.platform.toUpperCase()}`}
         </button>
       </div>
-    </form>
+      </form>
+    </div>
   )
 }
 
@@ -189,10 +212,7 @@ export default function AppConfigPage() {
 
   return (
     <div className="app-config-page">
-      <PageHeader
-        title="مدیریت نسخهٔ اپلیکیشن"
-        description="کنترل Soft Update، Force Update و حالت نگهداری برای نسخه‌های iOS و Android بدون نیاز به دیپلوی دوباره."
-      />
+      <PageHeader title="نسخهٔ اپلیکیشن" />
 
       {query.isLoading && <PageLoader label="در حال دریافت تنظیمات نسخه‌ها…" />}
       {query.isError && <FormAlert>دریافت تنظیمات اپلیکیشن ممکن نشد.</FormAlert>}

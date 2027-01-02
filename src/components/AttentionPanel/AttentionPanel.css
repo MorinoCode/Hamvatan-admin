@@ -1,7 +1,7 @@
 .attention__grid {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
@@ -10,34 +10,34 @@
 .attention__card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   height: 100%;
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--surface-muted);
   color: var(--text-700);
   text-decoration: none;
-  transition: border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .attention__card:hover,
 .attention__card:focus-visible {
   border-color: var(--brand-500);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface);
 }
 
 .attention__card--pending {
   border-color: var(--accent-500);
-  border-inline-start-width: 4px;
+  border-inline-start-width: 3px;
   background: var(--warning-50);
 }
 
 .attention__count {
   color: var(--text-900);
-  font-size: 1.6rem;
+  font-size: 1.45rem;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .attention__card:not(.attention__card--pending) .attention__count {
@@ -45,12 +45,7 @@
 }
 
 .attention__label {
-  color: var(--text-900);
-  font-weight: 700;
-}
-
-.attention__hint {
-  color: var(--text-500);
-  font-size: 0.8rem;
-  line-height: 1.7;
+  color: var(--text-700);
+  font-size: 0.86rem;
+  font-weight: 600;
 }

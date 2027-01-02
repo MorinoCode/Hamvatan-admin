@@ -349,7 +349,7 @@ describe('ReportsPage', () => {
     })
     const { unmount } = renderPage()
     expect(screen.getByText('در این بازه آماری ثبت نشده است.')).toBeInTheDocument()
-    expect(screen.getByText('آماری برای کریتیوها ثبت نشده است.')).toBeInTheDocument()
+    expect(screen.getByText('آماری برای بنرها ثبت نشده است.')).toBeInTheDocument()
     expect(screen.getByText('در این بازه درآمد تأییدشده‌ای ثبت نشده است.')).toBeInTheDocument()
     unmount()
 

@@ -11,7 +11,6 @@ vi.mock('@/pages/NewsPage/NewsPage', () => ({ default: () => <div>اخبار</di
 vi.mock('@/pages/JobsPage/JobsPage', () => ({ default: () => <div>کاری</div> }))
 vi.mock('@/pages/ClassifiedsPage/ClassifiedsPage', () => ({ default: () => <div>متفرقه</div> }))
 vi.mock('@/pages/AdsPage/AdsPage', () => ({ default: () => <div>تبلیغات</div> }))
-vi.mock('@/pages/AdvertisersPage/AdvertisersPage', () => ({ default: () => <div>آگهی‌دهنده</div> }))
 vi.mock('@/pages/BusinessesPage/BusinessesPage', () => ({ default: () => <div>کسب‌وکار</div> }))
 vi.mock('@/pages/PlacementsPage/PlacementsPage', () => ({ default: () => <div>جایگاه</div> }))
 vi.mock('@/pages/TeamPage/TeamPage', () => ({ default: () => <div>تیم</div> }))
@@ -54,7 +53,6 @@ describe('App routes', () => {
       ['/jobs', 'کاری'],
       ['/classifieds', 'متفرقه'],
       ['/ads', 'تبلیغات'],
-      ['/advertisers', 'آگهی‌دهنده'],
       ['/businesses', 'کسب‌وکار'],
       ['/placements', 'جایگاه'],
       ['/team', 'تیم'],

@@ -128,7 +128,6 @@ export default function NewsPage() {
     <div className="stack">
       <PageHeader
         title="اخبار"
-        description="نوشتن، ویرایش و حذف خبرهای سایت. هر تغییری که این‌جا بدهید بلافاصله در سایت دیده می‌شود."
         action={
           <button
             type="button"
@@ -151,13 +150,14 @@ export default function NewsPage() {
         </FormAlert>
       )}
 
-      <form
-        className="panel"
-        onSubmit={(event) => {
-          event.preventDefault()
-          resetToFirstPage()
-        }}
-      >
+      {/* div نه form: Pagination داخل این پنل یک <form> برای «پرش به صفحه» دارد. */}
+      <div className="panel">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            resetToFirstPage()
+          }}
+        >
         <FilterBar
           filters={
             <>
@@ -227,6 +227,7 @@ export default function NewsPage() {
               placeholder="عنوان، خلاصه یا نشانی"
             />
         </FilterBar>
+        </form>
 
         {news.isPending && <PageLoader label="در حال دریافت اخبار…" />}
 
@@ -269,7 +270,7 @@ export default function NewsPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      مشاهده در سایت ↗
+                      مشاهده در سایت
                     </a>
                   ) : (
                     <span className="table__meta">در سایت منتشر نشده</span>
@@ -322,7 +323,7 @@ export default function NewsPage() {
           onOffsetChange={setOffset}
           onSizeChange={setSize}
         />
-      </form>
+      </div>
 
       <NewsFormModal
         open={formOpen}

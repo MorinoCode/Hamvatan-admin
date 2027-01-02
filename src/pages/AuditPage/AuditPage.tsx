@@ -106,10 +106,7 @@ export default function AuditPage() {
 
   return (
     <div className="stack">
-      <PageHeader
-        title="تاریخچه تغییرات"
-        description="هر تغییری که کسی در پنل می‌دهد این‌جا ثبت می‌شود: چه کسی، کی، و چه چیزی قبل و بعد از تغییر بود. این فهرست قابل ویرایش یا پاک‌کردن نیست."
-      />
+      <PageHeader title="تاریخچه تغییرات" />
 
       <div className="panel toolbar">
         <div className="ad-requests-filter">

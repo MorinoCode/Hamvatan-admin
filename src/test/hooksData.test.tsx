@@ -23,13 +23,11 @@ const s = vi.hoisted(() => {
     'assignAdRequestFairly',
     'bulkAdRequests',
     'fetchPlacements',
-    'fetchPlacementCapacity',
     'updatePlacement',
     'createCampaignReportLink',
     'fetchExpiringCampaigns',
     'fetchAdRequestConflicts',
     'fetchAdAvailability',
-    'fetchPlacementCalendar',
     'searchAdmin',
     'fetchBusinesses',
     'fetchBusinessOptions',
@@ -68,12 +66,6 @@ const s = vi.hoisted(() => {
     'retryOutboxNotification',
     'fetchSearchGaps',
     'fetchAdvertisers',
-    'createAdvertiser',
-    'updateAdvertiser',
-    'fetchCampaigns',
-    'createCampaign',
-    'updateCampaign',
-    'duplicateCampaign',
     'extendCampaign',
   ] as const
   const mock: Record<string, ReturnType<typeof vi.fn>> = {}
@@ -103,7 +95,7 @@ import {
   useAdminSearch,
   useCampaignReportLink,
   useExpiringCampaigns,
-  usePlacementCalendar,
+  useExtendCampaign,
 } from '@/hooks/useAdOps'
 import { useAdminBusinesses, useBusinessOptions, useCreateBusiness, useDeleteBusiness, useSetBusinessPublished, useUpdateBusiness, useUploadBusinessLogo } from '@/hooks/useAdminBusinesses'
 import { useAdminClassifieds, useClassifiedOptions, useCreateClassified, useDeleteClassified, useUpdateClassified } from '@/hooks/useAdminClassifieds'
@@ -111,10 +103,9 @@ import { useAdminJobs, useCreateJob, useDeleteJob, useJobOptions, useUpdateJob }
 import { useAdminListings, useAdminListingsCursor, useApproveListing, useRejectListing } from '@/hooks/useAdminListings'
 import { useAdminNews, useCreateNews, useDeleteNews, useNewsOptions, useUpdateNews } from '@/hooks/useAdminNews'
 import { useAdReport, useAuditPage, useTeam, useUpdateTeamMember } from '@/hooks/useAdminOps'
-import { useAdvertisers, useCreateAdvertiser, useUpdateAdvertiser } from '@/hooks/useAdvertisers'
-import { useCampaigns, useCreateCampaign, useDuplicateCampaign, useExtendCampaign, useUpdateCampaign } from '@/hooks/useCampaigns'
+import { useAdvertisers } from '@/hooks/useAdvertisers'
 import { useContentReports, useResolveContentReport } from '@/hooks/useContentReports'
-import { usePlacementCapacity, usePlacements, useUpdatePlacement } from '@/hooks/usePlacements'
+import { usePlacements, useUpdatePlacement } from '@/hooks/usePlacements'
 import { useOutbox, useRetryOutboxNotification } from '@/hooks/useOutbox'
 import { useSearchGaps } from '@/hooks/useSearchGaps'
 import { useDashboard } from '@/hooks/useDashboard'
@@ -225,34 +216,25 @@ describe('query hooks call the service and expose data', () => {
     expect(s.fetchContentReports).toHaveBeenCalledWith({ status: 'open' })
   })
 
-  it('جایگاه‌ها و ظرفیت', async () => {
+  it('جایگاه‌ها و تبلیغ‌های رو به پایان', async () => {
     s.fetchPlacements.mockResolvedValue([{ code: 'news-top' }])
-    s.fetchPlacementCapacity.mockResolvedValue({ placements: [] })
+    s.fetchExpiringCampaigns.mockResolvedValue({ days: 7, items: [] })
     const list = renderHook(() => usePlacements(), { wrapper })
     await waitFor(() => expect(list.result.current.isSuccess).toBe(true))
-    const capacity = renderHook(() => usePlacementCapacity({ from: 'a' }), { wrapper })
-    await waitFor(() => expect(capacity.result.current.isSuccess).toBe(true))
-    expect(s.fetchPlacementCapacity).toHaveBeenCalledWith({ from: 'a' })
-  })
-
-  it('تقویم جایگاه، کمپین‌های رو به پایان', async () => {
-    s.fetchPlacementCalendar.mockResolvedValue({ placements: [] })
-    s.fetchExpiringCampaigns.mockResolvedValue({ days: 7, items: [] })
-    const calendar = renderHook(() => usePlacementCalendar({ from: 'a' }), { wrapper })
-    await waitFor(() => expect(calendar.result.current.isSuccess).toBe(true))
     const expiring = renderHook(() => useExpiringCampaigns(3), { wrapper })
     await waitFor(() => expect(expiring.result.current.isSuccess).toBe(true))
     expect(s.fetchExpiringCampaigns).toHaveBeenCalledWith(3)
   })
 
-  it('ظرفیت آگهی فقط با کمپین فعال می‌شود', async () => {
+  it('ظرفیت آگهی فقط با بازهٔ معتبر فعال می‌شود', async () => {
     s.fetchAdAvailability.mockResolvedValue({ placements: [] })
     const none = renderHook(() => useAdAvailability(null), { wrapper })
     expect(none.result.current.fetchStatus).toBe('idle')
     expect(s.fetchAdAvailability).not.toHaveBeenCalled()
-    const active = renderHook(() => useAdAvailability('c1'), { wrapper })
+    const range = { startsAt: '2026-01-01T00:00:00.000Z', endsAt: '2026-02-01T00:00:00.000Z' }
+    const active = renderHook(() => useAdAvailability(range), { wrapper })
     await waitFor(() => expect(active.result.current.isSuccess).toBe(true))
-    expect(s.fetchAdAvailability).toHaveBeenCalledWith('c1')
+    expect(s.fetchAdAvailability).toHaveBeenCalledWith(range)
   })
 
   it('تعارض درخواست فقط با جایگاه و شناسه فعال می‌شود', async () => {
@@ -297,15 +279,11 @@ describe('query hooks call the service and expose data', () => {
     expect(s.fetchAdReport).toHaveBeenCalledWith({ from: 'a' })
   })
 
-  it('آگهی‌دهندگان و کمپین‌ها', async () => {
+  it('مشتریان (برای پیشنهاد خودکار)', async () => {
     s.fetchAdvertisers.mockResolvedValue({ items: [] })
-    s.fetchCampaigns.mockResolvedValue({ items: [] })
     const advertisers = renderHook(() => useAdvertisers({ limit: 5 }), { wrapper })
     await waitFor(() => expect(advertisers.result.current.isSuccess).toBe(true))
-    const campaigns = renderHook(() => useCampaigns({ status: 'active' }), { wrapper })
-    await waitFor(() => expect(campaigns.result.current.isSuccess).toBe(true))
     expect(s.fetchAdvertisers).toHaveBeenCalledWith({ limit: 5 })
-    expect(s.fetchCampaigns).toHaveBeenCalledWith({ status: 'active' })
   })
 
   it('شکاف جست‌وجو', async () => {
@@ -389,18 +367,18 @@ describe('mutation hooks call services and invalidate', () => {
     invalidateSpy.mockClear()
     const reject = renderHook(() => useRejectAdRequest(), { wrapper })
     await act(async () => {
-      await reject.result.current.mutateAsync({ id: 'r1', note: 'n', reason: 'spam' })
+      await reject.result.current.mutateAsync({ id: 'r1', note: 'n', reason: 'spam', version: 2 })
     })
-    expect(s.rejectAdRequest).toHaveBeenCalledWith('r1', 'n', 'spam')
+    expect(s.rejectAdRequest).toHaveBeenCalledWith('r1', 'n', 'spam', 2)
     // رد فقط صف را عوض می‌کند؛ داشبورد/آگهی‌ها نباید دوباره گرفته شوند.
     expect(invalidateSpy).toHaveBeenCalledTimes(1)
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['admin', 'ad-requests'] })
 
     const info = renderHook(() => useNeedsInfoAdRequest(), { wrapper })
     await act(async () => {
-      await info.result.current.mutateAsync({ id: 'r1', note: 'n' })
+      await info.result.current.mutateAsync({ id: 'r1', note: 'n', version: 3 })
     })
-    expect(s.needsInfoAdRequest).toHaveBeenCalledWith('r1', 'n')
+    expect(s.needsInfoAdRequest).toHaveBeenCalledWith('r1', 'n', 3)
 
     const content = renderHook(() => useUpdateAdRequestContent(), { wrapper })
     await act(async () => {
@@ -556,32 +534,6 @@ describe('mutation hooks call services and invalidate', () => {
     })
     expect(s.updateTeamMember).toHaveBeenCalledWith('t1', { role: 'admin', version: 1 })
 
-    const advertiser = renderHook(() => useCreateAdvertiser(), { wrapper })
-    await act(async () => {
-      await advertiser.result.current.mutateAsync({ name: 'a' } as never)
-    })
-    expect(s.createAdvertiser).toHaveBeenCalledWith({ name: 'a' })
-    const updateAdvertiser = renderHook(() => useUpdateAdvertiser(), { wrapper })
-    await act(async () => {
-      await updateAdvertiser.result.current.mutateAsync({ id: 'a1', payload: { name: 'x' } })
-    })
-    expect(s.updateAdvertiser).toHaveBeenCalledWith('a1', { name: 'x' })
-
-    const campaign = renderHook(() => useCreateCampaign(), { wrapper })
-    await act(async () => {
-      await campaign.result.current.mutateAsync({ name: 'c' } as never)
-    })
-    expect(s.createCampaign).toHaveBeenCalledWith({ name: 'c' })
-    const updateCampaign = renderHook(() => useUpdateCampaign(), { wrapper })
-    await act(async () => {
-      await updateCampaign.result.current.mutateAsync({ id: 'c1', payload: { name: 'x', version: 1 } })
-    })
-    expect(s.updateCampaign).toHaveBeenCalledWith('c1', { name: 'x', version: 1 })
-    const duplicate = renderHook(() => useDuplicateCampaign(), { wrapper })
-    await act(async () => {
-      await duplicate.result.current.mutateAsync('c1')
-    })
-    expect(s.duplicateCampaign).toHaveBeenCalledWith('c1')
     const extend = renderHook(() => useExtendCampaign(), { wrapper })
     await act(async () => {
       await extend.result.current.mutateAsync({ id: 'c1', days: 5, version: 1 })
